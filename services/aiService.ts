@@ -80,17 +80,38 @@ export const searchGrounded = async (query: string): Promise<AIResult> => {
 
 /**
  * Auto-Generate Script/Description for an Artifact
- * Used when database description is missing.
+ * Used when database description is missing OR needs translation.
  */
-export const generateArtifactScript = async (title: string, category: string, language: string): Promise<string> => {
+export const generateArtifactScript = async (
+  title: string, 
+  category: string, 
+  language: string,
+  existingScript?: string
+): Promise<string> => {
   try {
-    const prompt = `
-      You are an expert Egyptologist tour guide. 
-      Generate a short, engaging, and historically accurate script (approx 100 words) for an audio guide about: "${title}" located in the "${category}" section.
-      Output language: ${language}.
-      Focus on key historical facts, dynasty, and artistic significance.
-      Format: Plain text.
-    `;
+    let prompt = "";
+
+    if (existingScript && existingScript.length > 10) {
+        // Translation Mode
+        prompt = `
+          You are a professional translator for a museum audio guide.
+          Translate the following script to ${language}.
+          Keep the tone engaging, educational, and preserve the historical accuracy.
+          Do not add commentary, just translate.
+          
+          Original Script:
+          "${existingScript}"
+        `;
+    } else {
+        // Generation Mode
+        prompt = `
+          You are an expert Egyptologist tour guide. 
+          Generate a short, engaging, and historically accurate script (approx 100 words) for an audio guide about: "${title}" located in the "${category}" section.
+          Output language: ${language}.
+          Focus on key historical facts, dynasty, and artistic significance.
+          Format: Plain text.
+        `;
+    }
     
     // Using flash model for speed and cost effectiveness
     const response = await ai.models.generateContent({
@@ -101,6 +122,6 @@ export const generateArtifactScript = async (title: string, category: string, la
     return response.text || "";
   } catch (error) {
     console.error("Script Generation Error:", error);
-    return "";
+    return existingScript || ""; // Fallback to original if translation fails
   }
 };

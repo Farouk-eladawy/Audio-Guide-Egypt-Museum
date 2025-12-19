@@ -52,6 +52,9 @@ exports.handler = async (event, context) => {
             })
         : []; 
 
+      // Prioritize 'Script', then 'Transcript', then 'Description'
+      const descriptionText = fields['Script'] || fields['Transcript'] || fields['Description'] || '';
+
       const track = {
         id: fields['ID'] || record.id,
         title: fields['Title'] || 'Untitled',
@@ -59,7 +62,7 @@ exports.handler = async (event, context) => {
         category: fields['Category'] || 'general',
         order: fields['Order'] || 99,
         images: imageUrls,
-        description: fields['Description'] || '' // Get description if exists
+        description: descriptionText 
       };
 
       const sectionId = fields['Category'];

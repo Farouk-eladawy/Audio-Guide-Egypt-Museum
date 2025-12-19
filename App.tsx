@@ -122,7 +122,8 @@ const App: React.FC = () => {
 
   const allTracks = useMemo(() => {
       const tracks: AudioTrack[] = [];
-      Object.values(allowedTours).forEach(sections => {
+      const values = Object.values(allowedTours) as AudioSection[][];
+      values.forEach(sections => {
           sections.forEach(section => {
               tracks.push(...section.tracks);
           });
@@ -131,7 +132,7 @@ const App: React.FC = () => {
   }, [allowedTours]);
 
 
-  // --- AI SCRIPT GENERATION ---
+  // --- AI SCRIPT GENERATION / TRANSLATION ---
   useEffect(() => {
     const fetchScript = async () => {
       if (!currentTrack) {
@@ -139,18 +140,25 @@ const App: React.FC = () => {
         return;
       }
 
-      if (currentTrack.description && currentTrack.description.length > 50) {
-        setAiScript(currentTrack.description);
-        return;
-      }
-
       setIsGeneratingScript(true);
       setAiScript(''); 
+
+      // If we have a description from Airtable
+      const hasDescription = currentTrack.description && currentTrack.description.length > 10;
+      
+      // If we have description AND language matches English (assuming source is English) OR no need to translate
+      // Note: A smarter check would be if source lang == target lang.
+      // But here we rely on Gemini to translate if needed.
+      
+      // Call AI Service:
+      // 1. If description exists -> Ask Gemini to Translate it to `language`.
+      // 2. If no description -> Ask Gemini to Generate it in `language`.
       
       const script = await generateArtifactScript(
         currentTrack.title, 
         currentTrack.category, 
-        language
+        language,
+        currentTrack.description // Pass existing script if available
       );
       
       setAiScript(script);
@@ -344,7 +352,7 @@ const App: React.FC = () => {
                         {/* Only show tour header if we have more than one tour or just for structure */}
                         <h2 className="text-gold-500/80 font-bold text-lg mb-3 px-2 border-b border-gold-500/20 pb-1">{tourName}</h2>
                         <div className="space-y-4">
-                            {sections.map(section => (
+                            {(sections as AudioSection[]).map(section => (
                                 <div key={section.id}>
                                     <h3 className="text-gray-400 text-xs font-bold uppercase mb-2 px-2 sticky top-0 bg-egypt-panel py-1 z-10">{t[section.titleKey] || section.titleKey}</h3>
                                     <div className="space-y-1">
@@ -446,11 +454,14 @@ const App: React.FC = () => {
                             {isGeneratingScript ? (
                                 <div className="flex items-center gap-3 text-gold-300 animate-pulse mt-4 p-5 bg-gold-900/20 rounded-xl border border-gold-500/20">
                                     <span className="text-2xl">✨</span>
-                                    <span className="font-medium">Gemini AI is generating historical insights...</span>
+                                    <span className="font-medium">{language === LanguageCode.AR ? 'جاري تحضير النص الصوتي...' : 'Preparing audio script...'}</span>
                                 </div>
                             ) : aiScript ? (
                                 <div className="mt-2 bg-black/20 backdrop-blur-sm p-6 rounded-2xl border border-white/5">
-                                    <p className="whitespace-pre-line">{aiScript}</p>
+                                    <h3 className="text-gold-400 font-bold mb-4 uppercase text-sm tracking-wider border-b border-white/10 pb-2">
+                                        {t.script}
+                                    </h3>
+                                    <p className="whitespace-pre-line leading-relaxed">{aiScript}</p>
                                     <div className="flex items-center gap-2 mt-6 text-xs text-gray-500 border-t border-white/10 pt-4">
                                         <span className="text-gold-500">✦</span>
                                         <span>Powered by Gemini AI</span>
