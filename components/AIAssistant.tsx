@@ -41,8 +41,8 @@ export const AIAssistant: React.FC<Props> = ({ lang }) => {
       const response = await searchGrounded(query);
       setResult(response.text);
       setSources(response.sources);
-    } catch (err: any) {
-      setResult(`AI Error: ${err.message || "Connection failed"}`);
+    } catch (err) {
+      setResult("Error connecting to AI.");
     } finally {
       setLoading(false);
     }
@@ -69,8 +69,8 @@ export const AIAssistant: React.FC<Props> = ({ lang }) => {
           try {
             const text = await transcribeAudio(base64Audio, 'audio/webm');
             setResult(text);
-          } catch (err: any) {
-            setResult(`Transcription Error: ${err.message}`);
+          } catch (err) {
+            setResult("Transcription failed.");
           } finally {
             setLoading(false);
           }
@@ -107,8 +107,8 @@ export const AIAssistant: React.FC<Props> = ({ lang }) => {
         try {
           const text = await analyzeImage(base64Image);
           setResult(text);
-        } catch (err: any) {
-          setResult(`Image Error: ${err.message}`);
+        } catch (err) {
+          setResult("Image analysis failed.");
         } finally {
           setLoading(false);
         }
@@ -220,7 +220,7 @@ export const AIAssistant: React.FC<Props> = ({ lang }) => {
             
             {result && !loading && (
               <div className="bg-white/10 p-4 rounded-lg border border-white/5 animate-fadeIn">
-                 <div className="prose prose-invert prose-sm max-w-none text-white">
+                 <div className="prose prose-invert prose-sm max-w-none">
                     {/* Render Markdown-like simple format */}
                     {result.split('\n').map((line, i) => <p key={i} className="mb-2">{line}</p>)}
                  </div>
