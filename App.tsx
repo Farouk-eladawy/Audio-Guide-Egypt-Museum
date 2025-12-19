@@ -5,7 +5,8 @@ import { TicketData, LanguageCode, TourType, AudioTrack, AudioSection } from './
 import { TRANSLATIONS } from './constants';
 import { fetchAudioContent } from './services/contentService';
 import { translateSections } from './services/translationService';
-import { verifyTicket } from './services/authService'; // Import verification service directly
+import { verifyTicket } from './services/authService';
+import { AIAssistant } from './components/AIAssistant'; // Import AI Assistant
 
 const App: React.FC = () => {
   // --- 1. STATE DEFINITIONS ---
@@ -57,6 +58,7 @@ const App: React.FC = () => {
             setAuthMessage(language === LanguageCode.AR 
                 ? 'رابط غير صالح: لا يوجد رقم تذكرة.' 
                 : 'Invalid Link: No Ticket ID provided.');
+            setIsContentLoading(false); // Fix loading stuck
             return;
         }
 
@@ -78,6 +80,7 @@ const App: React.FC = () => {
                 setAuthStatus('valid');
             } else {
                 setAuthStatus('invalid');
+                setIsContentLoading(false); // Fix loading stuck
                 // Construct specific error message
                 let errorMsg = language === LanguageCode.AR ? 'فشل التحقق من التذكرة.' : 'Ticket verification failed.';
                 
@@ -99,6 +102,7 @@ const App: React.FC = () => {
             }
         } catch (err) {
             setAuthStatus('invalid');
+            setIsContentLoading(false); // Fix loading stuck
             setAuthMessage('Connection Error. Please verify your internet connection.');
         }
     };
@@ -367,56 +371,7 @@ const App: React.FC = () => {
   // 3. Valid Auth - Show Main App
   if (!ticket) return null; // Should not happen if status is valid
 
-  // Dashboard / Tour Selection
-  if (!currentTour) {
-     return (
-        <div key={language} className="min-h-screen p-6 relative flex flex-col items-center justify-center" dir={isRTL ? 'rtl' : 'ltr'}>
-        <BackgroundSlideshow />
-        <div className="relative z-10 w-full max-w-4xl flex flex-col items-center">
-          <h2 className={`text-4xl text-gold-400 font-bold mb-12 drop-shadow-lg ${language === LanguageCode.AR ? 'font-cairo' : 'font-sans'}`}>{t.selectTour}</h2>
-          
-          {showResumeModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn">
-                <div className="bg-egypt-panel p-8 rounded-2xl border border-gold-500/50 max-w-sm w-full text-center shadow-2xl">
-                    <div className="text-4xl mb-4">⏯</div>
-                    <h3 className="text-xl text-white font-bold mb-2">{language === LanguageCode.AR ? 'استكمال الجولة؟' : 'Resume Tour?'}</h3>
-                    <p className="text-gray-400 mb-6 text-sm">
-                        {language === LanguageCode.AR 
-                         ? 'هل ترغب في المتابعة من حيث توقفت في زيارتك الأخيرة؟' 
-                         : 'Do you want to continue from where you left off?'}
-                    </p>
-                    <div className="flex flex-col gap-3">
-                        <button onClick={handleResume} className="bg-gold-500 hover:bg-gold-400 text-black py-3 rounded-xl font-bold transition-transform hover:scale-105">
-                             {language === LanguageCode.AR ? 'استكمال' : 'Resume'}
-                        </button>
-                        <button onClick={handleStartOver} className="bg-gray-700 hover:bg-gray-600 text-white py-3 rounded-xl font-bold">
-                             {language === LanguageCode.AR ? 'البدء من جديد' : 'Start Over'}
-                        </button>
-                    </div>
-                </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
-            {ticket.tourType !== TourType.CITADEL && (
-              <button onClick={() => setCurrentTour(TourType.MUSEUM)} className="group relative h-64 rounded-2xl overflow-hidden border-2 border-gold-600/30 hover:border-gold-500 transition-all shadow-2xl">
-                <img src="https://res.cloudinary.com/dqlurfwet/image/upload/f_auto,q_auto/v1765981306/2025_12_03_13_42_IMG_1355_zqku2f.jpg" alt="Museum" className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                <div className="absolute inset-0 bg-black/50 flex items-center justify-center"><span className="text-3xl font-bold text-white">{t.museum}</span></div>
-              </button>
-            )}
-            {ticket.tourType !== TourType.MUSEUM && (
-              <button onClick={() => setCurrentTour(TourType.CITADEL)} className="group relative h-64 rounded-2xl overflow-hidden border-2 border-gold-600/30 hover:border-gold-500 transition-all shadow-2xl">
-                <img src="https://res.cloudinary.com/dqlurfwet/image/upload/v1766004827/Citadel-Egypt-768x499_jv4qzr.png" alt="Citadel" className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                <div className="absolute inset-0 bg-black/50 flex items-center justify-center"><span className="text-3xl font-bold text-white">{t.citadel}</span></div>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-     );
-  }
-
-  // --- MAIN SPLIT LAYOUT ---
+  // --- RETURN STATEMENT ---
   return (
     <div key={language} className={`h-screen bg-egypt-dark flex overflow-hidden ${language === LanguageCode.AR ? 'font-cairo' : 'font-sans'}`} dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Hidden Audio Element */}
@@ -429,8 +384,12 @@ const App: React.FC = () => {
           }} 
       />
 
+      {/* --- ADDED AI ASSISTANT --- */}
+      <AIAssistant lang={language} />
+
       {/* 1. Left Sidebar: Navigation (Desktop) */}
       <aside className={`w-full lg:w-[25%] bg-egypt-panel/95 border-r border-gray-700/50 flex flex-col h-full z-20 transition-transform duration-300 absolute inset-0 lg:static ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%] lg:translate-x-0' : 'translate-x-0'}`}>
+         {/* ... Sidebar Content (Keep existing code) ... */}
          <div className="p-6 border-b border-gray-700/50 flex justify-between items-center bg-black/20">
             <div>
                 <h2 className="text-gold-400 font-bold uppercase text-sm tracking-wider">{t.station}</h2>
@@ -473,8 +432,54 @@ const App: React.FC = () => {
         </button>
       )}
 
-      {/* 2. Main Content Area */}
-      {currentTrack ? (
+      {/* DASHBOARD OR MAIN PLAYER */}
+      {!currentTrack ? (
+        /* Dashboard (Tour Selection) */
+        <div className="flex-1 min-h-screen p-6 relative flex flex-col items-center justify-center overflow-y-auto z-10">
+          {/* Background is already in parent if needed, but here we can add another overlay or keep simple */}
+          <div className="relative z-10 w-full max-w-4xl flex flex-col items-center">
+             <h2 className={`text-4xl text-gold-400 font-bold mb-12 drop-shadow-lg ${language === LanguageCode.AR ? 'font-cairo' : 'font-sans'}`}>{t.selectTour}</h2>
+             {/* Resume Modal */}
+             {showResumeModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn">
+                    <div className="bg-egypt-panel p-8 rounded-2xl border border-gold-500/50 max-w-sm w-full text-center shadow-2xl">
+                        <div className="text-4xl mb-4">⏯</div>
+                        <h3 className="text-xl text-white font-bold mb-2">{language === LanguageCode.AR ? 'استكمال الجولة؟' : 'Resume Tour?'}</h3>
+                        <p className="text-gray-400 mb-6 text-sm">
+                            {language === LanguageCode.AR 
+                             ? 'هل ترغب في المتابعة من حيث توقفت في زيارتك الأخيرة؟' 
+                             : 'Do you want to continue from where you left off?'}
+                        </p>
+                        <div className="flex flex-col gap-3">
+                            <button onClick={handleResume} className="bg-gold-500 hover:bg-gold-400 text-black py-3 rounded-xl font-bold transition-transform hover:scale-105">
+                                 {language === LanguageCode.AR ? 'استكمال' : 'Resume'}
+                            </button>
+                            <button onClick={handleStartOver} className="bg-gray-700 hover:bg-gray-600 text-white py-3 rounded-xl font-bold">
+                                 {language === LanguageCode.AR ? 'البدء من جديد' : 'Start Over'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+             )}
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
+                {ticket.tourType !== TourType.CITADEL && (
+                  <button onClick={() => setCurrentTour(TourType.MUSEUM)} className="group relative h-64 rounded-2xl overflow-hidden border-2 border-gold-600/30 hover:border-gold-500 transition-all shadow-2xl">
+                    <img src="https://res.cloudinary.com/dqlurfwet/image/upload/f_auto,q_auto/v1765981306/2025_12_03_13_42_IMG_1355_zqku2f.jpg" alt="Museum" className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center"><span className="text-3xl font-bold text-white">{t.museum}</span></div>
+                  </button>
+                )}
+                {ticket.tourType !== TourType.MUSEUM && (
+                  <button onClick={() => setCurrentTour(TourType.CITADEL)} className="group relative h-64 rounded-2xl overflow-hidden border-2 border-gold-600/30 hover:border-gold-500 transition-all shadow-2xl">
+                    <img src="https://res.cloudinary.com/dqlurfwet/image/upload/v1766004827/Citadel-Egypt-768x499_jv4qzr.png" alt="Citadel" className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center"><span className="text-3xl font-bold text-white">{t.citadel}</span></div>
+                  </button>
+                )}
+             </div>
+          </div>
+        </div>
+      ) : (
+        /* 2. Main Content Area (Player) */
         <main className="flex-1 flex flex-col lg:flex-row h-full w-full relative overflow-hidden bg-black lg:static z-30">
            {/* Background Image Blurred */}
            <div className="absolute inset-0 z-0 pointer-events-none">
@@ -613,15 +618,6 @@ const App: React.FC = () => {
                    </div>
                </div>
            </div>
-        </main>
-      ) : (
-        /* Empty State */
-         <main className="flex-1 hidden lg:flex items-center justify-center bg-black/90 p-8 text-center relative z-10">
-             <div className="max-w-md">
-                <div className="w-20 h-20 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl text-gray-600">🎧</div>
-                <h2 className="text-2xl text-white font-bold mb-2">{t.selectTour}</h2>
-                <p className="text-gray-400">{t.nowPlaying}...</p>
-            </div>
         </main>
       )}
     </div>

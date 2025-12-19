@@ -36,7 +36,18 @@ export const TRANSLATIONS: TranslationMap = {
     section_afterlife: "العالم الآخر",
     section_tut: "توت عنخ آمون",
     section_citadel_outer: "القلعة: الخارج",
-    section_citadel_inner: "القلعة: الداخل"
+    section_citadel_inner: "القلعة: الداخل",
+    ai_assistant: "المرشد الذكي",
+    ai_ask: "اسأل",
+    ai_scan: "صور",
+    ai_listen: "استمع",
+    ai_placeholder_text: "اسأل عن أي أثر...",
+    ai_placeholder_listening: "جاري الاستماع...",
+    ai_record_start: "اضغط للتحدث",
+    ai_record_stop: "توقف",
+    ai_analyze_image: "تحليل الصورة",
+    ai_upload_image: "التقط صورة للأثر",
+    ai_sources: "المصادر"
   },
   en: {
     welcomeTitle: "Egyptian Museum & Citadel",
@@ -73,7 +84,18 @@ export const TRANSLATIONS: TranslationMap = {
     section_afterlife: "The Afterlife",
     section_tut: "Tutankhamun",
     section_citadel_outer: "Citadel: Outer",
-    section_citadel_inner: "Citadel: Inner"
+    section_citadel_inner: "Citadel: Inner",
+    ai_assistant: "Smart Guide",
+    ai_ask: "Ask",
+    ai_scan: "Scan",
+    ai_listen: "Listen",
+    ai_placeholder_text: "Ask about any artifact...",
+    ai_placeholder_listening: "Listening...",
+    ai_record_start: "Tap to Speak",
+    ai_record_stop: "Stop",
+    ai_analyze_image: "Analyze Image",
+    ai_upload_image: "Capture Artifact",
+    ai_sources: "Sources"
   },
   fr: {
     welcomeTitle: "Musée Égyptien et Citadelle",
@@ -110,7 +132,18 @@ export const TRANSLATIONS: TranslationMap = {
     section_afterlife: "L'Au-delà",
     section_tut: "Toutankhamon",
     section_citadel_outer: "Citadelle : Extérieur",
-    section_citadel_inner: "Citadelle : Intérieur"
+    section_citadel_inner: "Citadelle : Intérieur",
+    ai_assistant: "Guide Intelligent",
+    ai_ask: "Demander",
+    ai_scan: "Scanner",
+    ai_listen: "Écouter",
+    ai_placeholder_text: "Posez une question...",
+    ai_placeholder_listening: "Écoute...",
+    ai_record_start: "Appuyez pour parler",
+    ai_record_stop: "Arrêter",
+    ai_analyze_image: "Analyser l'image",
+    ai_upload_image: "Capturer l'artefact",
+    ai_sources: "Sources"
   },
   es: {
     welcomeTitle: "Museo Egipcio y Ciudadela",
@@ -147,7 +180,18 @@ export const TRANSLATIONS: TranslationMap = {
     section_afterlife: "El Más Allá",
     section_tut: "Tutankamón",
     section_citadel_outer: "Ciudadela: Exterior",
-    section_citadel_inner: "Ciudadela: Interior"
+    section_citadel_inner: "Ciudadela: Interior",
+    ai_assistant: "Guía Inteligente",
+    ai_ask: "Preguntar",
+    ai_scan: "Escanear",
+    ai_listen: "Escuchar",
+    ai_placeholder_text: "Pregunta sobre cualquier artefacto...",
+    ai_placeholder_listening: "Escuchando...",
+    ai_record_start: "Toque para hablar",
+    ai_record_stop: "Detener",
+    ai_analyze_image: "Analizar Imagen",
+    ai_upload_image: "Capturar Artefacto",
+    ai_sources: "Fuentes"
   },
   de: {
     welcomeTitle: "Ägyptisches Museum & Zitadelle",
@@ -184,7 +228,18 @@ export const TRANSLATIONS: TranslationMap = {
     section_afterlife: "Das Jenseits",
     section_tut: "Tutanchamun",
     section_citadel_outer: "Zitadelle: Außen",
-    section_citadel_inner: "Zitadelle: Innen"
+    section_citadel_inner: "Zitadelle: Innen",
+    ai_assistant: "Smart Guide",
+    ai_ask: "Fragen",
+    ai_scan: "Scannen",
+    ai_listen: "Zuhören",
+    ai_placeholder_text: "Fragen Sie nach einem Artefakt...",
+    ai_placeholder_listening: "Zuhören...",
+    ai_record_start: "Zum Sprechen tippen",
+    ai_record_stop: "Stopp",
+    ai_analyze_image: "Bild analysieren",
+    ai_upload_image: "Artefakt aufnehmen",
+    ai_sources: "Quellen"
   },
   it: {
     welcomeTitle: "Museo Egizio e Cittadella",
@@ -221,7 +276,18 @@ export const TRANSLATIONS: TranslationMap = {
     section_afterlife: "L'Aldilà",
     section_tut: "Tutankhamon",
     section_citadel_outer: "Cittadella: Esterno",
-    section_citadel_inner: "Cittadella: Interno"
+    section_citadel_inner: "Cittadella: Interno",
+    ai_assistant: "Guida Smart",
+    ai_ask: "Chiedi",
+    ai_scan: "Scansiona",
+    ai_listen: "Ascolta",
+    ai_placeholder_text: "Chiedi di un reperto...",
+    ai_placeholder_listening: "Ascolto...",
+    ai_record_start: "Tocca per parlare",
+    ai_record_stop: "Stop",
+    ai_analyze_image: "Analizza Immagine",
+    ai_upload_image: "Cattura Reperto",
+    ai_sources: "Fonti"
   },
   zh: {
     welcomeTitle: "埃及博物馆与城堡",
@@ -258,7 +324,18 @@ export const TRANSLATIONS: TranslationMap = {
     section_afterlife: "来世",
     section_tut: "图坦卡蒙",
     section_citadel_outer: "城堡：外部",
-    section_citadel_inner: "城堡：内部"
+    section_citadel_inner: "城堡：内部",
+    ai_assistant: "智能向导",
+    ai_ask: "提问",
+    ai_scan: "扫描",
+    ai_listen: "听",
+    ai_placeholder_text: "询问任何文物...",
+    ai_placeholder_listening: "正在听...",
+    ai_record_start: "点击说话",
+    ai_record_stop: "停止",
+    ai_analyze_image: "分析图片",
+    ai_upload_image: "拍摄文物",
+    ai_sources: "来源"
   },
   ja: {
     welcomeTitle: "エジプト博物館とシタデル",
@@ -295,7 +372,18 @@ export const TRANSLATIONS: TranslationMap = {
     section_afterlife: "死後の世界",
     section_tut: "ツタンカーメン",
     section_citadel_outer: "シタデル：外部",
-    section_citadel_inner: "シタデル：内部"
+    section_citadel_inner: "シタデル：内部",
+    ai_assistant: "スマートガイド",
+    ai_ask: "質問",
+    ai_scan: "スキャン",
+    ai_listen: "聞く",
+    ai_placeholder_text: "遺物について質問する...",
+    ai_placeholder_listening: "聞いています...",
+    ai_record_start: "タップして話す",
+    ai_record_stop: "停止",
+    ai_analyze_image: "画像を分析",
+    ai_upload_image: "遺物を撮影",
+    ai_sources: "ソース"
   }
 };
 
