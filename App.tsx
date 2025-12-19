@@ -38,7 +38,8 @@ const App: React.FC = () => {
   const [showResumeModal, setShowResumeModal] = useState(false);
   const [savedState, setSavedState] = useState<{trackId: string, time: number, tourKey: string} | null>(null);
   const [isResuming, setIsResuming] = useState(false);
-  const hasAutoPlayedRef = useRef(false);
+  
+  // Removed hasAutoPlayedRef to prevent forced navigation/overlap issues
 
   const t = TRANSLATIONS[language] || TRANSLATIONS.en;
   const isRTL = language === LanguageCode.AR;
@@ -139,7 +140,7 @@ const App: React.FC = () => {
   }, [currentTrack, language]);
 
 
-  // --- RESUME & AUTOPLAY ---
+  // --- RESUME ---
   useEffect(() => {
     if (authStatus === 'valid' && !isContentLoading && Object.keys(toursContent).length > 0) {
       const saved = localStorage.getItem('egypt_guide_progress');
@@ -164,19 +165,8 @@ const App: React.FC = () => {
     }
   }, [isContentLoading, toursContent, authStatus]);
 
-  useEffect(() => {
-    hasAutoPlayedRef.current = false;
-  }, [currentTourKey]);
-
-  useEffect(() => {
-    if (currentTourKey && !currentTrack && !savedState && !isContentLoading && !hasAutoPlayedRef.current) {
-      const sections = toursContent[currentTourKey] || [];
-      if (sections.length > 0 && sections[0].tracks.length > 0) {
-        setCurrentTrack(sections[0].tracks[0]);
-        hasAutoPlayedRef.current = true;
-      }
-    }
-  }, [currentTourKey, isContentLoading, savedState, currentTrack, toursContent]);
+  // Removed Auto-Play Logic Block Here to fix "Overlap" issue. 
+  // User must explicitly select a track now.
 
   // --- PLAYER LOGIC ---
   useEffect(() => {
@@ -325,7 +315,7 @@ const App: React.FC = () => {
          </div>
          
          <div className="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
-            {sections.map(section => (
+            {sections.length > 0 ? sections.map(section => (
                 <div key={section.id}>
                     <h3 className="text-gray-400 text-xs font-bold uppercase mb-2 px-2">{t[section.titleKey] || section.titleKey}</h3>
                     <div className="space-y-1">
@@ -341,7 +331,11 @@ const App: React.FC = () => {
                         ))}
                     </div>
                 </div>
-            ))}
+            )) : (
+              <div className="p-4 text-center text-gray-400 text-sm italic mt-10">
+                 Select a tour to view stations.
+              </div>
+            )}
          </div>
       </aside>
 
@@ -394,12 +388,12 @@ const App: React.FC = () => {
                             className={`group relative h-64 rounded-2xl overflow-hidden border-2 transition-all shadow-2xl ${isAllowed ? 'border-gold-600/30 hover:border-gold-500 cursor-pointer' : 'border-gray-800 grayscale opacity-50 cursor-not-allowed'}`}
                         >
                             <img 
-                                src={`https://placehold.co/600x400/1a1a1a/D4AF37/png?text=${tourKey}`} 
+                                src={`https://placehold.co/600x400/1a1a1a/D4AF37/png?text=%20`} 
                                 alt={tourKey} 
                                 className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
                             />
                             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                <span className="text-3xl font-bold text-white">{tourKey}</span>
+                                <span className="text-3xl font-bold text-white shadow-lg">{tourKey}</span>
                                 {!isAllowed && <span className="absolute bottom-4 text-xs text-red-400 bg-black/80 px-2 py-1 rounded">Locked</span>}
                             </div>
                         </button>

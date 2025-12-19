@@ -1,6 +1,11 @@
 import { GoogleGenAI } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const apiKey = process.env.API_KEY;
+if (!apiKey) {
+    console.warn("GoogleGenAI: API Key is missing!");
+}
+
+const ai = new GoogleGenAI({ apiKey: apiKey });
 
 export interface AIResult {
   text: string;
@@ -57,7 +62,9 @@ export const searchGrounded = async (query: string): Promise<AIResult> => {
     const response = await ai.models.generateContent({
       model: 'gemini-3-flash-preview',
       contents: query,
-      config: { tools: [{ googleSearch: {} }] },
+      config: { 
+        tools: [{ googleSearch: {} }] 
+      },
     });
 
     const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
@@ -72,9 +79,15 @@ export const searchGrounded = async (query: string): Promise<AIResult> => {
       text: response.text || "No answer found.",
       sources: sources.length > 0 ? sources : undefined
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error("Search Error:", error);
-    throw error;
+    // Provide a more descriptive error if possible
+    let msg = error.message || "Unknown error";
+    if (msg.includes("API key")) msg = "API Key Invalid/Missing";
+    else if (msg.includes("404")) msg = "Model Not Found";
+    else if (msg.includes("400")) msg = "Bad Request (Tool Config)";
+    
+    throw new Error(msg);
   }
 };
 
