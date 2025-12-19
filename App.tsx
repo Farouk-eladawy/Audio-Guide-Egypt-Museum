@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { BackgroundSlideshow } from './components/BackgroundSlideshow';
 import { TicketData, LanguageCode, AudioTrack, AudioSection, ToursData } from './types';
 import { TRANSLATIONS } from './constants';
@@ -15,7 +15,6 @@ const App: React.FC = () => {
   
   // Dynamic Content State
   const [toursContent, setToursContent] = useState<ToursData>({});
-  const [currentTourKey, setCurrentTourKey] = useState<string | null>(null);
   
   // Auth State
   const [authStatus, setAuthStatus] = useState<'verifying' | 'valid' | 'invalid' | 'no_ticket'>('verifying');
@@ -36,9 +35,8 @@ const App: React.FC = () => {
 
   // Resume State
   const [showResumeModal, setShowResumeModal] = useState(false);
-  const [savedState, setSavedState] = useState<{trackId: string, time: number, tourKey: string} | null>(null);
+  const [savedState, setSavedState] = useState<{trackId: string, time: number} | null>(null);
   const [isResuming, setIsResuming] = useState(false);
-  const hasAutoPlayedRef = useRef(false);
 
   const t = TRANSLATIONS[language] || TRANSLATIONS.en;
   const isRTL = language === LanguageCode.AR;
@@ -106,8 +104,34 @@ const App: React.FC = () => {
     loadContent();
   }, [language, authStatus]);
 
+  // --- COMPUTED CONTENT (Flattened & Filtered) ---
+  const allowedTours = useMemo<ToursData>(() => {
+    if (!ticket) return {};
+    const filtered: ToursData = {};
+    // Filter tours based on ticket permissions
+    Object.keys(toursContent).forEach(key => {
+        // If ticket type is 'Both', show everything. Otherwise match key exactly.
+        // Also handling case-insensitive comparison just in case.
+        const type = ticket.tourType || 'Both';
+        if (type === 'Both' || type.toLowerCase() === key.toLowerCase()) {
+            filtered[key] = toursContent[key];
+        }
+    });
+    return filtered;
+  }, [toursContent, ticket]);
+
+  const allTracks = useMemo(() => {
+      const tracks: AudioTrack[] = [];
+      Object.values(allowedTours).forEach(sections => {
+          sections.forEach(section => {
+              tracks.push(...section.tracks);
+          });
+      });
+      return tracks;
+  }, [allowedTours]);
+
+
   // --- AI SCRIPT GENERATION ---
-  // Triggered when a track starts playing
   useEffect(() => {
     const fetchScript = async () => {
       if (!currentTrack) {
@@ -115,15 +139,13 @@ const App: React.FC = () => {
         return;
       }
 
-      // If DB has description, use it
       if (currentTrack.description && currentTrack.description.length > 50) {
         setAiScript(currentTrack.description);
         return;
       }
 
-      // Otherwise, generate with AI
       setIsGeneratingScript(true);
-      setAiScript(''); // Clear previous
+      setAiScript(''); 
       
       const script = await generateArtifactScript(
         currentTrack.title, 
@@ -141,42 +163,20 @@ const App: React.FC = () => {
 
   // --- RESUME & AUTOPLAY ---
   useEffect(() => {
-    if (authStatus === 'valid' && !isContentLoading && Object.keys(toursContent).length > 0) {
+    if (authStatus === 'valid' && !isContentLoading && allTracks.length > 0) {
       const saved = localStorage.getItem('egypt_guide_progress');
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
-          // Find track in all tours
-          let exists = false;
-          Object.values(toursContent).forEach((val) => {
-            const sections = val as AudioSection[];
-            sections.forEach(s => {
-               if (s.tracks.find(t => t.id === parsed.trackId)) exists = true;
-            });
-          });
-
-          if (exists) {
+          const trackExists = allTracks.find(t => t.id === parsed.trackId);
+          if (trackExists) {
             setSavedState(parsed);
             setShowResumeModal(true);
           }
         } catch (e) { console.error(e); }
       }
     }
-  }, [isContentLoading, toursContent, authStatus]);
-
-  useEffect(() => {
-    hasAutoPlayedRef.current = false;
-  }, [currentTourKey]);
-
-  useEffect(() => {
-    if (currentTourKey && !currentTrack && !savedState && !isContentLoading && !hasAutoPlayedRef.current) {
-      const sections = toursContent[currentTourKey] || [];
-      if (sections.length > 0 && sections[0].tracks.length > 0) {
-        setCurrentTrack(sections[0].tracks[0]);
-        hasAutoPlayedRef.current = true;
-      }
-    }
-  }, [currentTourKey, isContentLoading, savedState, currentTrack, toursContent]);
+  }, [isContentLoading, allTracks, authStatus]);
 
   // --- PLAYER LOGIC ---
   useEffect(() => {
@@ -208,11 +208,10 @@ const App: React.FC = () => {
           setCurrentTime(time);
           setDuration(audioRef.current.duration || 0);
 
-          if (currentTrack && currentTourKey && Math.floor(time) % 5 === 0 && isPlaying) {
+          if (currentTrack && Math.floor(time) % 5 === 0 && isPlaying) {
              localStorage.setItem('egypt_guide_progress', JSON.stringify({
                trackId: currentTrack.id,
-               time: time,
-               tourKey: currentTourKey
+               time: time
              }));
           }
       }
@@ -250,11 +249,10 @@ const App: React.FC = () => {
 
   // --- NAVIGATION ---
   const getAdjacentTrack = (direction: 'next' | 'prev') => {
-    if (!currentTrack || !currentTourKey) return null;
-    const sections = toursContent[currentTourKey] || [];
-    const allTracks = sections.flatMap(s => s.tracks);
+    if (!currentTrack || allTracks.length === 0) return null;
     const currentIndex = allTracks.findIndex(t => t.id === currentTrack.id);
     if (currentIndex === -1) return null;
+    
     if (direction === 'next') return currentIndex < allTracks.length - 1 ? allTracks[currentIndex + 1] : null;
     return currentIndex > 0 ? allTracks[currentIndex - 1] : null;
   };
@@ -267,14 +265,7 @@ const App: React.FC = () => {
   
   const handleResume = () => {
     if (savedState) {
-      setCurrentTourKey(savedState.tourKey);
-      // Find track
-      let track = null;
-      const sections = toursContent[savedState.tourKey];
-      if (sections) {
-         track = sections.flatMap(s => s.tracks).find(t => t.id === savedState.trackId);
-      }
-      
+      const track = allTracks.find(t => t.id === savedState.trackId);
       if (track) {
         setIsResuming(true);
         setCurrentTrack(track);
@@ -283,9 +274,7 @@ const App: React.FC = () => {
     }
   };
 
-  // --- RENDER HELPERS ---
-  const sections = currentTourKey ? (toursContent[currentTourKey] || []) : [];
-
+  // --- RENDER ---
   if (authStatus === 'verifying' || isContentLoading) {
     return (
       <div className="min-h-screen bg-egypt-dark flex flex-col items-center justify-center relative">
@@ -314,42 +303,95 @@ const App: React.FC = () => {
 
       <AIAssistant lang={language} />
 
-      {/* --- SIDEBAR NAVIGATION (When Inside a Tour) --- */}
-      <aside className={`w-full lg:w-[25%] bg-egypt-panel/95 border-r border-gray-700/50 flex flex-col h-full z-20 transition-transform duration-300 absolute inset-0 lg:static ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%] lg:translate-x-0' : 'translate-x-0'}`}>
-         <div className="p-6 border-b border-gray-700/50 flex justify-between items-center bg-black/20">
-            <div>
-                <h2 className="text-gold-400 font-bold uppercase text-sm tracking-wider">{t.station}</h2>
-                <h1 className="text-xl font-bold text-white mt-1">{currentTourKey || t.selectTour}</h1>
-            </div>
-            <button onClick={() => { setCurrentTourKey(null); setCurrentTrack(null); }} className="text-gray-400 hover:text-white text-sm">{t.back}</button>
+      {/* --- SIDEBAR NAVIGATION (Main List) --- */}
+      <aside 
+          className={`
+            absolute inset-0 z-20 w-full lg:static lg:w-[25%] lg:min-w-[320px] 
+            bg-egypt-panel/95 border-r border-gray-700/50 flex flex-col h-full 
+            transition-transform duration-300 ease-in-out
+            ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%] lg:translate-x-0' : 'translate-x-0'}
+          `}
+      >
+         <div className="p-6 border-b border-gray-700/50 bg-black/20">
+            <h2 className="text-gold-400 font-bold uppercase text-xs tracking-wider mb-1">{t.welcomeTitle}</h2>
+            <h1 className="text-xl font-bold text-white">{t.serviceAudio}</h1>
          </div>
          
-         <div className="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
-            {sections.map(section => (
-                <div key={section.id}>
-                    <h3 className="text-gray-400 text-xs font-bold uppercase mb-2 px-2">{t[section.titleKey] || section.titleKey}</h3>
-                    <div className="space-y-1">
-                        {section.tracks.map(track => (
-                            <button 
-                                key={track.id}
-                                onClick={() => { setIsResuming(false); setCurrentTrack(track); }}
-                                className={`w-full text-left p-3 rounded-lg flex items-center gap-3 transition-all ${currentTrack?.id === track.id ? 'bg-gold-500 text-black font-bold shadow-lg' : 'bg-gray-800/40 text-gray-300 hover:bg-gray-700'}`}
-                            >
-                                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${currentTrack?.id === track.id ? 'bg-black/20' : 'bg-gray-700'}`}>{track.order}</span>
-                                <span className="text-sm truncate">{track.title}</span>
-                            </button>
-                        ))}
+         {/* Resume Modal */}
+         {showResumeModal && (
+            <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn">
+                <div className="bg-egypt-panel p-6 rounded-2xl border border-gold-500/50 w-full max-w-xs text-center shadow-2xl">
+                    <h3 className="text-lg text-white font-bold mb-4">{language === LanguageCode.AR ? 'استكمال الجولة السابقة؟' : 'Resume previous tour?'}</h3>
+                    <div className="flex flex-col gap-2">
+                      <button onClick={handleResume} className="bg-gold-500 hover:bg-gold-400 text-black py-2 px-4 rounded-lg font-bold transition-colors">
+                          {language === LanguageCode.AR ? 'نعم، استكمال' : 'Yes, Resume'}
+                      </button>
+                      <button onClick={() => { setShowResumeModal(false); setSavedState(null); }} className="text-gray-400 hover:text-white py-2 text-sm">
+                          {language === LanguageCode.AR ? 'لا، ابدأ من جديد' : 'No, Start Over'}
+                      </button>
                     </div>
                 </div>
-            ))}
+            </div>
+         )}
+         
+         {/* Track List */}
+         <div className="flex-1 overflow-y-auto p-4 space-y-6 no-scrollbar">
+            {Object.keys(allowedTours).length === 0 ? (
+                <div className="text-center text-gray-500 mt-10">No tours available.</div>
+            ) : (
+                Object.entries(allowedTours).map(([tourName, sections]) => (
+                    <div key={tourName} className="animate-fadeIn">
+                        {/* Only show tour header if we have more than one tour or just for structure */}
+                        <h2 className="text-gold-500/80 font-bold text-lg mb-3 px-2 border-b border-gold-500/20 pb-1">{tourName}</h2>
+                        <div className="space-y-4">
+                            {sections.map(section => (
+                                <div key={section.id}>
+                                    <h3 className="text-gray-400 text-xs font-bold uppercase mb-2 px-2 sticky top-0 bg-egypt-panel py-1 z-10">{t[section.titleKey] || section.titleKey}</h3>
+                                    <div className="space-y-1">
+                                        {section.tracks.map(track => (
+                                            <button 
+                                                key={track.id}
+                                                onClick={() => { setIsResuming(false); setCurrentTrack(track); }}
+                                                className={`
+                                                    w-full text-left p-3 rounded-lg flex items-center gap-3 transition-all
+                                                    ${currentTrack?.id === track.id 
+                                                        ? 'bg-gradient-to-r from-gold-600 to-gold-500 text-black font-bold shadow-lg scale-[1.02]' 
+                                                        : 'bg-gray-800/40 text-gray-300 hover:bg-gray-700 hover:text-white'}
+                                                `}
+                                            >
+                                                <span className={`w-6 h-6 flex-shrink-0 rounded-full flex items-center justify-center text-xs font-mono ${currentTrack?.id === track.id ? 'bg-black/20' : 'bg-gray-700'}`}>
+                                                    {track.order}
+                                                </span>
+                                                <span className="text-sm truncate leading-tight">{track.title}</span>
+                                                {currentTrack?.id === track.id && (
+                                                    <span className="ml-auto text-xs animate-pulse">▶</span>
+                                                )}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ))
+            )}
          </div>
       </aside>
 
-      {/* MOBILE BACK BUTTON */}
+      {/* --- MOBILE BACK BUTTON (Floating) --- */}
       {currentTrack && (
         <button 
-           onClick={() => { audioRef.current?.pause(); setCurrentTrack(null); }} 
-           className="lg:hidden fixed top-4 left-4 z-[100] bg-black/50 hover:bg-black/80 p-3 rounded-full text-white backdrop-blur-md border border-white/10 shadow-lg"
+           onClick={() => { 
+             // On mobile, this 'closes' the player view by resetting track? 
+             // Actually, we usually want to keep playing but show list.
+             // But simpler UX: Stop playing or just hide player?
+             // Let's just unset currentTrack to return to list view essentially.
+             // If user wants to keep audio background, UI needs to be more complex (mini player).
+             // For now, back button stops/hides player to show list.
+             setCurrentTrack(null); 
+             setIsPlaying(false);
+           }} 
+           className="lg:hidden fixed top-4 left-4 z-[100] bg-black/60 hover:bg-black/80 p-3 rounded-full text-white backdrop-blur-md border border-white/10 shadow-lg transition-transform active:scale-90"
            dir="ltr"
         >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -358,164 +400,157 @@ const App: React.FC = () => {
         </button>
       )}
 
-      {/* --- DASHBOARD (TOUR SELECTION) OR PLAYER --- */}
-      {!currentTrack ? (
-        <div className="flex-1 min-h-screen p-6 relative flex flex-col items-center justify-center overflow-y-auto z-10">
-          <div className="relative z-10 w-full max-w-5xl flex flex-col items-center">
-             <h2 className={`text-4xl text-gold-400 font-bold mb-12 drop-shadow-lg ${language === LanguageCode.AR ? 'font-cairo' : 'font-sans'}`}>{t.selectTour}</h2>
-             
-             {showResumeModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn">
-                    <div className="bg-egypt-panel p-8 rounded-2xl border border-gold-500/50 max-w-sm w-full text-center">
-                        <h3 className="text-xl text-white font-bold mb-2">{language === LanguageCode.AR ? 'استكمال الجولة؟' : 'Resume Tour?'}</h3>
-                        <button onClick={handleResume} className="bg-gold-500 text-black py-2 px-6 rounded-lg font-bold mt-4 w-full">
-                             {language === LanguageCode.AR ? 'استكمال' : 'Resume'}
-                        </button>
-                        <button onClick={() => { setShowResumeModal(false); setSavedState(null); }} className="text-gray-400 mt-3 text-sm underline">
-                             Dismiss
-                        </button>
+      {/* --- MAIN AREA (Player or Placeholder) --- */}
+      <main className="flex-1 relative bg-black h-full overflow-hidden">
+        {!currentTrack ? (
+            /* DESKTOP PLACEHOLDER (Only visible on large screens because sidebar covers mobile) */
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-10 text-center">
+                <BackgroundSlideshow />
+                <div className="relative z-10 max-w-2xl bg-black/40 backdrop-blur-md p-8 rounded-3xl border border-white/10">
+                    <h2 className={`text-4xl md:text-5xl font-bold text-white mb-6 drop-shadow-lg ${language === LanguageCode.AR ? 'font-cairo' : ''}`}>
+                        {t.welcomeTitle}
+                    </h2>
+                    <p className="text-xl text-gold-200 mb-8">{t.welcomeSubtitle}</p>
+                    <div className="animate-bounce-slow text-gold-500">
+                         <span className="text-sm uppercase tracking-widest border border-gold-500/50 px-4 py-2 rounded-full bg-gold-500/10">
+                             {isRTL ? '← اختر محطة للبدء' : '← Select a track to start'}
+                         </span>
                     </div>
                 </div>
-             )}
+            </div>
+        ) : (
+            /* PLAYER UI */
+            <div className="flex flex-col lg:flex-row h-full w-full relative z-30 animate-fadeIn">
+                {/* Background Blur */}
+                <div className="absolute inset-0 z-0 pointer-events-none">
+                    <img 
+                        src={currentTrack.images?.[0] || 'https://placehold.co/1080x1920/1a1a1a/D4AF37/png?text=Audio+Guide'} 
+                        className="w-full h-full object-cover opacity-30 blur-2xl scale-110" 
+                        alt="bg" 
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent"></div>
+                </div>
 
-             {/* DYNAMIC TOUR GRID */}
-             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full">
-                {Object.keys(toursContent).map(tourKey => {
-                    // Logic to hide tours if ticket restricts them?
-                    // For now, assume strictness is handled by "Both" or specific matching, 
-                    // but adhering to dynamic discovery means showing what's available.
-                    // If ticket.tourType is 'Museum', we could visually dim 'Citadel'.
-                    const isAllowed = ticket?.tourType === 'Both' || ticket?.tourType === tourKey;
-                    
-                    return (
-                        <button 
-                            key={tourKey} 
-                            onClick={() => isAllowed ? setCurrentTourKey(tourKey) : alert("Ticket restricted")}
-                            className={`group relative h-64 rounded-2xl overflow-hidden border-2 transition-all shadow-2xl ${isAllowed ? 'border-gold-600/30 hover:border-gold-500 cursor-pointer' : 'border-gray-800 grayscale opacity-50 cursor-not-allowed'}`}
-                        >
-                            <img 
-                                src={`https://placehold.co/600x400/1a1a1a/D4AF37/png?text=${tourKey}`} 
-                                alt={tourKey} 
-                                className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
-                            />
-                            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                <span className="text-3xl font-bold text-white">{tourKey}</span>
-                                {!isAllowed && <span className="absolute bottom-4 text-xs text-red-400 bg-black/80 px-2 py-1 rounded">Locked</span>}
-                            </div>
-                        </button>
-                    );
-                })}
-             </div>
-             
-             {Object.keys(toursContent).length === 0 && !isContentLoading && (
-                 <div className="text-gray-400">No tours available currently.</div>
-             )}
-          </div>
-        </div>
-      ) : (
-        /* --- MAIN PLAYER --- */
-        <main className="flex-1 flex flex-col lg:flex-row h-full w-full relative overflow-hidden bg-black lg:static z-30">
-           {/* Background */}
-           <div className="absolute inset-0 z-0 pointer-events-none">
-               <img src={currentTrack.images?.[0] || 'https://placehold.co/1080x1920/1a1a1a/D4AF37/png?text=Audio+Guide'} className="w-full h-full object-cover opacity-20 blur-xl scale-110" alt="bg" />
-           </div>
-
-           {/* --- TEXT CONTENT WITH AI SCRIPT --- */}
-           <div className="relative z-10 order-2 lg:order-1 w-full lg:w-1/2 flex-1 lg:h-full overflow-y-auto bg-gradient-to-b from-black/60 to-transparent p-6 lg:p-10 pb-24 lg:pb-10">
-               <div className="animate-fadeIn pb-12 lg:pb-0">
-                   <span className="text-gold-500 font-bold uppercase tracking-widest text-xs mb-2 block">{currentTourKey}</span>
-                   <h1 className="text-2xl lg:text-4xl font-bold text-white mb-4 leading-tight">{currentTrack.title}</h1>
-                   
-                   <div className="prose prose-invert prose-sm md:prose-base max-w-none text-gray-200">
-                       {/* AI SCRIPT DISPLAY */}
-                       {isGeneratingScript ? (
-                           <div className="flex items-center gap-2 text-gold-400 animate-pulse mt-4 p-4 bg-gold-900/10 rounded-lg border border-gold-500/20">
-                               <span className="text-xl">✨</span>
-                               <span>Generating historical insights with AI...</span>
-                           </div>
-                       ) : aiScript ? (
-                           <div className="mt-4">
-                               <p className="leading-relaxed whitespace-pre-line">{aiScript}</p>
-                               <div className="flex items-center gap-2 mt-4 text-xs text-gray-500 border-t border-gray-800 pt-2">
-                                   <span>✨ Generated by Gemini AI</span>
-                               </div>
-                           </div>
-                       ) : (
-                           <p className="text-gray-500 italic mt-4">No description available.</p>
-                       )}
-                   </div>
-               </div>
-           </div>
-
-           {/* --- MEDIA SECTION --- */}
-           <div className="relative z-10 order-1 lg:order-2 w-full lg:w-1/2 h-[45vh] lg:h-full flex flex-col border-b lg:border-b-0 lg:border-l border-white/10 bg-black shrink-0">
-               <div className="w-full h-full relative group cursor-pointer overflow-hidden" onClick={togglePlay}>
-                   <img src={currentTrack.images?.[0] || 'https://placehold.co/800x600/1a1a1a/D4AF37/png?text=No+Image'} className="w-full h-full object-contain transition-transform duration-700 bg-black" alt="Artifact" />
-                   
-                   {!isPlaying && (
-                       <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[1px]">
-                           <div className="w-20 h-20 rounded-full bg-black/50 border border-white/20 flex items-center justify-center backdrop-blur-md shadow-2xl transform hover:scale-110 transition-transform">
-                               <svg xmlns="http://www.w3.org/2000/svg" className={`h-10 w-10 text-white ${isRTL ? 'mr-1' : 'ml-1'}`} viewBox="0 0 20 20" fill="currentColor">
-                                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
-                               </svg>
-                           </div>
-                       </div>
-                   )}
-
-                   {/* CONTROLS */}
-                   <div 
-                        className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/90 to-transparent pt-12 pb-4 px-6 z-30 flex flex-col gap-2 transition-transform duration-300"
-                        onClick={(e) => e.stopPropagation()} 
-                   >
-                        {nextTrack && (
-                            <div className="flex justify-end mb-2 animate-fadeIn pointer-events-none">
-                                <div className="pointer-events-auto bg-black/60 backdrop-blur-md border border-white/10 rounded-full pl-4 pr-1 py-1 flex items-center gap-3 cursor-pointer hover:bg-black/80 transition-colors max-w-[80%]" onClick={handlePlayNext}>
-                                    <div className="flex flex-col text-right">
-                                        <span className="text-[9px] text-gold-400 uppercase tracking-wider font-bold">Up Next</span>
-                                        <span className="text-xs text-white truncate max-w-[120px]">{nextTrack.title}</span>
+                {/* Left/Top: Text Content */}
+                <div className="relative z-10 order-2 lg:order-1 w-full lg:w-1/2 flex-1 lg:h-full overflow-y-auto custom-scrollbar">
+                    <div className="p-6 lg:p-12 pb-32 lg:pb-12">
+                        <div className="inline-block px-3 py-1 mb-4 rounded-full bg-gold-500/20 border border-gold-500/30 text-gold-400 text-xs font-bold uppercase tracking-widest">
+                            {currentTrack.category}
+                        </div>
+                        <h1 className="text-3xl lg:text-5xl font-bold text-white mb-6 leading-tight drop-shadow-md">
+                            {currentTrack.title}
+                        </h1>
+                        
+                        <div className="prose prose-invert prose-lg max-w-none text-gray-200 leading-relaxed">
+                            {/* AI SCRIPT DISPLAY */}
+                            {isGeneratingScript ? (
+                                <div className="flex items-center gap-3 text-gold-300 animate-pulse mt-4 p-5 bg-gold-900/20 rounded-xl border border-gold-500/20">
+                                    <span className="text-2xl">✨</span>
+                                    <span className="font-medium">Gemini AI is generating historical insights...</span>
+                                </div>
+                            ) : aiScript ? (
+                                <div className="mt-2 bg-black/20 backdrop-blur-sm p-6 rounded-2xl border border-white/5">
+                                    <p className="whitespace-pre-line">{aiScript}</p>
+                                    <div className="flex items-center gap-2 mt-6 text-xs text-gray-500 border-t border-white/10 pt-4">
+                                        <span className="text-gold-500">✦</span>
+                                        <span>Powered by Gemini AI</span>
                                     </div>
-                                    <div className="w-8 h-8 rounded-full overflow-hidden border border-gold-500/30 flex-shrink-0">
-                                        <img src={nextTrack.images?.[0] || 'https://placehold.co/100'} className="w-full h-full object-cover" />
-                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-gray-500 italic mt-4">No description available.</p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Right/Bottom: Media & Controls */}
+                <div className="relative z-10 order-1 lg:order-2 w-full lg:w-1/2 h-[45vh] lg:h-full flex flex-col bg-black/20 lg:bg-transparent lg:border-l border-white/10 shrink-0">
+                    <div className="w-full h-full relative group cursor-pointer overflow-hidden flex items-center justify-center" onClick={togglePlay}>
+                        <img 
+                            src={currentTrack.images?.[0] || 'https://placehold.co/800x600/1a1a1a/D4AF37/png?text=No+Image'} 
+                            className="w-full h-full object-contain max-h-[70vh] transition-transform duration-700 hover:scale-105 drop-shadow-2xl" 
+                            alt="Artifact" 
+                        />
+                        
+                        {!isPlaying && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[2px] transition-all duration-300">
+                                <div className="w-20 h-20 rounded-full bg-gold-500/90 text-black flex items-center justify-center shadow-[0_0_30px_rgba(212,175,55,0.4)] transform hover:scale-110 transition-transform">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'mr-1' : 'ml-1'}`} viewBox="0 0 20 20" fill="currentColor">
+                                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
+                                    </svg>
                                 </div>
                             </div>
                         )}
 
-                        <div className="w-full h-1.5 bg-white/20 rounded-full cursor-pointer relative group/progress">
-                            <div className="absolute inset-0 bg-gold-500 rounded-full" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
-                            <input type="range" min={0} max={duration || 100} value={currentTime} onChange={handleSeek} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                        </div>
-                        <div className="flex justify-between text-[10px] text-gray-400 font-mono -mt-1 select-none">
-                            <span>{formatTime(currentTime)}</span>
-                            <span>{formatTime(duration)}</span>
-                        </div>
+                        {/* CONTROLS OVERLAY */}
+                        <div 
+                            className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/90 to-transparent pt-20 pb-8 px-8 z-30 flex flex-col gap-4 transition-transform duration-300"
+                            onClick={(e) => e.stopPropagation()} 
+                        >
+                            {/* Up Next Toast */}
+                            {nextTrack && (
+                                <div className="flex justify-end animate-fadeIn pointer-events-none mb-2">
+                                    <button 
+                                        className="pointer-events-auto bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/10 rounded-full pl-4 pr-1 py-1 flex items-center gap-3 transition-colors max-w-[200px]" 
+                                        onClick={handlePlayNext}
+                                    >
+                                        <div className="flex flex-col text-right min-w-0">
+                                            <span className="text-[10px] text-gold-400 uppercase tracking-wider font-bold">Up Next</span>
+                                            <span className="text-xs text-white truncate w-full">{nextTrack.title}</span>
+                                        </div>
+                                        <div className="w-9 h-9 rounded-full overflow-hidden border border-gold-500/30 flex-shrink-0 bg-black">
+                                            <img src={nextTrack.images?.[0] || ''} className="w-full h-full object-cover" alt="next" />
+                                        </div>
+                                    </button>
+                                </div>
+                            )}
 
-                        <div className="flex items-center justify-center gap-6 mt-1">
-                             <button onClick={handlePlayPrev} disabled={!prevTrack} className={`p-2 ${!prevTrack ? 'text-gray-700' : 'text-white'}`}>
-                                 <svg xmlns="http://www.w3.org/2000/svg" className={`h-6 w-6 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                                 </svg>
-                             </button>
+                            {/* Progress Bar */}
+                            <div className="w-full h-1.5 bg-white/20 rounded-full cursor-pointer relative group/progress">
+                                <div className="absolute inset-0 bg-gold-500 rounded-full shadow-[0_0_10px_#D4AF37]" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
+                                <input type="range" min={0} max={duration || 100} value={currentTime} onChange={handleSeek} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                                <div className="absolute top-1/2 -mt-2 w-4 h-4 bg-white rounded-full shadow-lg opacity-0 group-hover/progress:opacity-100 transition-opacity pointer-events-none" style={{left: `${(currentTime / (duration || 1)) * 100}%`}}></div>
+                            </div>
+                            <div className="flex justify-between text-[11px] text-gray-400 font-mono -mt-2 select-none">
+                                <span>{formatTime(currentTime)}</span>
+                                <span>{formatTime(duration)}</span>
+                            </div>
 
-                             <button onClick={togglePlay} className="w-12 h-12 bg-white text-black rounded-full flex items-center justify-center hover:scale-105 active:scale-95 transition-transform shadow-lg">
-                                 {isPlaying ? (
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
-                                 ) : (
-                                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-6 w-6 ${isRTL ? 'mr-0.5' : 'ml-0.5'}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
-                                 )}
-                             </button>
+                            {/* Main Buttons */}
+                            <div className="flex items-center justify-center gap-8 mt-2">
+                                <button onClick={handlePlayPrev} disabled={!prevTrack} className={`p-3 rounded-full hover:bg-white/5 transition-colors ${!prevTrack ? 'text-gray-700 cursor-not-allowed' : 'text-white'}`}>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                                    </svg>
+                                </button>
 
-                             <button onClick={handlePlayNext} disabled={!nextTrack} className={`p-2 ${!nextTrack ? 'text-gray-700' : 'text-white'}`}>
-                                 <svg xmlns="http://www.w3.org/2000/svg" className={`h-6 w-6 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                 </svg>
-                             </button>
+                                <button 
+                                    onClick={togglePlay} 
+                                    className="w-16 h-16 bg-white text-black rounded-full flex items-center justify-center hover:scale-105 active:scale-95 transition-transform shadow-[0_0_20px_rgba(255,255,255,0.3)]"
+                                >
+                                    {isPlaying ? (
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor">
+                                            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                                        </svg>
+                                    ) : (
+                                        <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'mr-1' : 'ml-1'}`} viewBox="0 0 20 20" fill="currentColor">
+                                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
+                                        </svg>
+                                    )}
+                                </button>
+
+                                <button onClick={handlePlayNext} disabled={!nextTrack} className={`p-3 rounded-full hover:bg-white/5 transition-colors ${!nextTrack ? 'text-gray-700 cursor-not-allowed' : 'text-white'}`}>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
-                   </div>
-               </div>
-           </div>
-        </main>
-      )}
+                    </div>
+                </div>
+            </div>
+        )}
+      </main>
     </div>
   );
 };
