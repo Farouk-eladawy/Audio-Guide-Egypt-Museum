@@ -8,7 +8,7 @@ export interface AIResult {
 }
 
 /**
- * Transcribe Audio using gemini-3-flash-preview
+ * Transcribe Audio
  */
 export const transcribeAudio = async (base64Audio: string, mimeType: string = 'audio/webm'): Promise<string> => {
   try {
@@ -16,15 +16,8 @@ export const transcribeAudio = async (base64Audio: string, mimeType: string = 'a
       model: 'gemini-3-flash-preview',
       contents: {
         parts: [
-          {
-            inlineData: {
-              mimeType: mimeType,
-              data: base64Audio,
-            },
-          },
-          {
-            text: 'Transcribe this audio precisely.',
-          },
+          { inlineData: { mimeType: mimeType, data: base64Audio } },
+          { text: 'Transcribe this audio precisely.' },
         ],
       },
     });
@@ -36,7 +29,7 @@ export const transcribeAudio = async (base64Audio: string, mimeType: string = 'a
 };
 
 /**
- * Analyze Image using gemini-3-pro-preview
+ * Analyze Image
  */
 export const analyzeImage = async (base64Image: string): Promise<string> => {
   try {
@@ -44,15 +37,8 @@ export const analyzeImage = async (base64Image: string): Promise<string> => {
       model: 'gemini-3-pro-preview',
       contents: {
         parts: [
-          {
-            inlineData: {
-              mimeType: 'image/jpeg',
-              data: base64Image,
-            },
-          },
-          {
-            text: 'Analyze this image and provide historical context about the artifact or scene. Keep it concise.',
-          },
+          { inlineData: { mimeType: 'image/jpeg', data: base64Image } },
+          { text: 'Analyze this image and provide historical context about the artifact or scene. Keep it concise.' },
         ],
       },
     });
@@ -64,19 +50,16 @@ export const analyzeImage = async (base64Image: string): Promise<string> => {
 };
 
 /**
- * Grounded Search using gemini-3-flash-preview with googleSearch
+ * Grounded Search
  */
 export const searchGrounded = async (query: string): Promise<AIResult> => {
   try {
     const response = await ai.models.generateContent({
       model: 'gemini-3-flash-preview',
       contents: query,
-      config: {
-        tools: [{ googleSearch: {} }],
-      },
+      config: { tools: [{ googleSearch: {} }] },
     });
 
-    // Extract sources if available
     const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
     const sources = chunks
       .filter((c: any) => c.web)
@@ -92,5 +75,32 @@ export const searchGrounded = async (query: string): Promise<AIResult> => {
   } catch (error) {
     console.error("Search Error:", error);
     throw error;
+  }
+};
+
+/**
+ * Auto-Generate Script/Description for an Artifact
+ * Used when database description is missing.
+ */
+export const generateArtifactScript = async (title: string, category: string, language: string): Promise<string> => {
+  try {
+    const prompt = `
+      You are an expert Egyptologist tour guide. 
+      Generate a short, engaging, and historically accurate script (approx 100 words) for an audio guide about: "${title}" located in the "${category}" section.
+      Output language: ${language}.
+      Focus on key historical facts, dynasty, and artistic significance.
+      Format: Plain text.
+    `;
+    
+    // Using flash model for speed and cost effectiveness
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: prompt,
+    });
+
+    return response.text || "";
+  } catch (error) {
+    console.error("Script Generation Error:", error);
+    return "";
   }
 };

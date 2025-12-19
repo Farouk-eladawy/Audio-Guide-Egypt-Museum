@@ -1,3 +1,4 @@
+
 export enum LanguageCode {
   AR = 'ar',
   EN = 'en',
@@ -7,12 +8,6 @@ export enum LanguageCode {
   IT = 'it',
   ZH = 'zh',
   JA = 'ja'
-}
-
-export enum TourType {
-  MUSEUM = 'Museum',
-  CITADEL = 'Citadel',
-  BOTH = 'Both'
 }
 
 export enum TicketStatus {
@@ -27,23 +22,29 @@ export interface TicketData {
   dateTrip: string;
   customerName?: string;
   language: LanguageCode;
-  tourType: TourType;
+  tourType: string; // Changed from Enum to string to support dynamic types from Airtable
   status: TicketStatus;
 }
 
 export interface AudioTrack {
   id: string;
-  title: string; // The key for translation
-  src: string[]; // Changed to array of strings
-  images?: string[]; // Array of image URLs for this track
-  category: string; // Section ID
+  title: string;
+  src: string[];
+  images?: string[];
+  category: string;
   order: number;
+  description?: string; // New field for description (AI generated or from DB)
+  generatedScript?: boolean; // Flag to indicate if script was AI generated
 }
 
 export interface AudioSection {
   id: string;
   titleKey: string;
   tracks: AudioTrack[];
+}
+
+export interface ToursData {
+  [tourName: string]: AudioSection[];
 }
 
 export interface AuthResponse {
