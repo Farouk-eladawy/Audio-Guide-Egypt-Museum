@@ -140,29 +140,29 @@ const App: React.FC = () => {
         return;
       }
 
+      // Check if we need to generate/translate the script.
+      // Logic: If generatedScript is false, OR description is missing, OR language changed.
+      // passing currentTrack.description allows the AI service to translate existing text 
+      // or generate new text if missing.
+      
       setIsGeneratingScript(true);
       setAiScript(''); 
 
-      // If we have a description from Airtable
-      const hasDescription = currentTrack.description && currentTrack.description.length > 10;
-      
-      // If we have description AND language matches English (assuming source is English) OR no need to translate
-      // Note: A smarter check would be if source lang == target lang.
-      // But here we rely on Gemini to translate if needed.
-      
-      // Call AI Service:
-      // 1. If description exists -> Ask Gemini to Translate it to `language`.
-      // 2. If no description -> Ask Gemini to Generate it in `language`.
-      
-      const script = await generateArtifactScript(
-        currentTrack.title, 
-        currentTrack.category, 
-        language,
-        currentTrack.description // Pass existing script if available
-      );
-      
-      setAiScript(script);
-      setIsGeneratingScript(false);
+      try {
+        const script = await generateArtifactScript(
+          currentTrack.title, 
+          currentTrack.category, 
+          language,
+          currentTrack.description // Pass existing script if available for translation
+        );
+        setAiScript(script);
+      } catch (error) {
+        console.error("Failed to generate script", error);
+        // Fallback to existing description if AI fails
+        setAiScript(currentTrack.description || "");
+      } finally {
+        setIsGeneratingScript(false);
+      }
     };
 
     fetchScript();
