@@ -140,11 +140,14 @@ const App: React.FC = () => {
         return;
       }
 
-      // Check if we need to generate/translate the script.
-      // Logic: If generatedScript is false, OR description is missing, OR language changed.
-      // passing currentTrack.description allows the AI service to translate existing text 
-      // or generate new text if missing.
-      
+      // Check if description exists in Airtable/Database
+      // If it exists, use it directly to avoid AI Quota calls, as requested.
+      if (currentTrack.description && currentTrack.description.trim().length > 5) {
+        setAiScript(currentTrack.description);
+        return;
+      }
+
+      // If no description exists, then use AI to generate it
       setIsGeneratingScript(true);
       setAiScript(''); 
 
@@ -153,7 +156,7 @@ const App: React.FC = () => {
           currentTrack.title, 
           currentTrack.category, 
           language,
-          currentTrack.description // Pass existing script if available for translation
+          currentTrack.description 
         );
         setAiScript(script);
       } catch (error) {
