@@ -7,46 +7,59 @@ export interface AIResult {
   sources?: { title: string; uri: string }[];
 }
 
+// --- Simple In-Memory Cache ---
+const scriptCache: Record<string, string> = {};
+
+/**
+ * Helper to handle API calls with error handling for Quota Exceeded
+ */
+const safeGenerate = async (call: () => Promise<any>, fallback: string): Promise<any> => {
+    try {
+        return await call();
+    } catch (error: any) {
+        if (error.message?.includes('429') || error.status === 429 || error.message?.includes('Quota exceeded')) {
+            console.warn("Gemini API Quota Exceeded. Using fallback.");
+            return { text: fallback + "\n\n(Note: AI service is temporarily busy. Showing original content.)" };
+        }
+        console.error("AI Service Error:", error);
+        return { text: fallback };
+    }
+};
+
 /**
  * Transcribe Audio
  */
 export const transcribeAudio = async (base64Audio: string, mimeType: string = 'audio/webm'): Promise<string> => {
-  try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-3-flash-preview',
-      contents: {
-        parts: [
-          { inlineData: { mimeType: mimeType, data: base64Audio } },
-          { text: 'Transcribe this audio precisely.' },
-        ],
-      },
+  return (await safeGenerate(async () => {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-native-audio-preview-09-2025', // Optimized for audio
+        contents: {
+            parts: [
+            { inlineData: { mimeType: mimeType, data: base64Audio } },
+            { text: 'Transcribe this audio precisely.' },
+            ],
+        },
     });
-    return response.text || "No transcription available.";
-  } catch (error) {
-    console.error("Transcription Error:", error);
-    throw error;
-  }
+    return response;
+  }, "Transcription unavailable currently.")).text;
 };
 
 /**
  * Analyze Image
  */
 export const analyzeImage = async (base64Image: string): Promise<string> => {
-  try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-3-pro-preview',
-      contents: {
-        parts: [
-          { inlineData: { mimeType: 'image/jpeg', data: base64Image } },
-          { text: 'Analyze this image and provide historical context about the artifact or scene. Keep it concise.' },
-        ],
-      },
-    });
-    return response.text || "No analysis available.";
-  } catch (error) {
-    console.error("Image Analysis Error:", error);
-    throw error;
-  }
+   return (await safeGenerate(async () => {
+        const response = await ai.models.generateContent({
+        model: 'gemini-3-flash-preview', // Switch to Flash for speed/cost if Pro is hitting limits
+        contents: {
+            parts: [
+            { inlineData: { mimeType: 'image/jpeg', data: base64Image } },
+            { text: 'Analyze this image and provide historical context about the artifact or scene. Keep it concise.' },
+            ],
+        },
+        });
+        return response;
+   }, "Image analysis unavailable currently.")).text;
 };
 
 /**
@@ -72,15 +85,18 @@ export const searchGrounded = async (query: string): Promise<AIResult> => {
       text: response.text || "No answer found.",
       sources: sources.length > 0 ? sources : undefined
     };
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message?.includes('429')) {
+        return { text: "System is busy (Quota Limit). Please try again in a minute." };
+    }
     console.error("Search Error:", error);
-    throw error;
+    return { text: "Could not connect to AI search." };
   }
 };
 
 /**
  * Auto-Generate Script/Description for an Artifact
- * Used when database description is missing OR needs translation.
+ * Includes Caching to reduce API calls.
  */
 export const generateArtifactScript = async (
   title: string, 
@@ -88,6 +104,17 @@ export const generateArtifactScript = async (
   language: string,
   existingScript?: string
 ): Promise<string> => {
+  
+  // 1. Check Cache
+  const cacheKey = `${language}_${title}_${category}`;
+  if (scriptCache[cacheKey]) {
+      return scriptCache[cacheKey];
+  }
+
+  // 2. Prepare Fallback
+  // If we have an existing script and we fail to translate, return the existing one.
+  const fallbackText = existingScript || "Description unavailable.";
+
   try {
     let prompt = "";
 
@@ -114,14 +141,30 @@ export const generateArtifactScript = async (
     }
     
     // Using flash model for speed and cost effectiveness
+    // Added retry logic or graceful fail handled by try/catch
     const response = await ai.models.generateContent({
       model: 'gemini-3-flash-preview',
       contents: prompt,
     });
 
-    return response.text || "";
-  } catch (error) {
+    const resultText = response.text || "";
+    
+    // 3. Save to Cache if successful
+    if (resultText) {
+        scriptCache[cacheKey] = resultText;
+    }
+
+    return resultText;
+
+  } catch (error: any) {
     console.error("Script Generation Error:", error);
-    return existingScript || ""; // Fallback to original if translation fails
+    
+    // If quota exceeded, return fallback but notify console
+    if (error.message?.includes('429') || error.status === 429) {
+        console.warn("Using fallback description due to API Quota.");
+        return fallbackText;
+    }
+    
+    return fallbackText; 
   }
 };
