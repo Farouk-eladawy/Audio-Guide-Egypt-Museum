@@ -27,7 +27,6 @@ export const BackgroundSlideshow: React.FC = () => {
           src={src}
           alt="Egypt Historical Site"
           // LCP Optimization: Eager load the first image with high priority
-          // This fixes the 'Largest Contentful Paint image was not lazily loaded' audit
           loading={index === 0 ? "eager" : "lazy"}
           fetchPriority={index === 0 ? "high" : "auto"}
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-[2000ms] ease-in-out`}

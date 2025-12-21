@@ -374,7 +374,7 @@ const App: React.FC = () => {
       {/* --- SIDEBAR NAVIGATION --- */}
       <aside 
           className={`
-            absolute inset-0 z-50 w-full lg:static lg:z-auto lg:w-[25%] lg:min-w-[320px] 
+            absolute inset-0 z-50 w-full lg:static lg:z-auto lg:w-[350px] 
             bg-egypt-panel/95 border-r border-gray-700/50 flex flex-col h-full 
             transition-transform duration-300 ease-in-out will-change-transform
             ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%] lg:translate-x-0' : 'translate-x-0'}
@@ -486,9 +486,9 @@ const App: React.FC = () => {
                 {/* 1. MEDIA CONTAINER */}
                 <div 
                     className={`
-                        relative w-full lg:w-1/2 lg:h-full lg:order-2 lg:flex-1
+                        relative w-full lg:flex-1 lg:order-2
                         transition-all duration-500 ease-in-out will-change-contents
-                        ${isScriptExpanded ? 'h-[25%]' : 'h-[65%]'} 
+                        ${isScriptExpanded ? 'h-[25%] lg:h-full' : 'h-[65%] lg:h-full'} 
                     `}
                 >
                     <div className="w-full h-full relative flex items-center justify-center overflow-hidden bg-black" onClick={() => setIsScriptExpanded(false)}>
@@ -505,7 +505,7 @@ const App: React.FC = () => {
                                     absolute inset-0 w-full h-full object-contain bg-black/50 backdrop-blur-xl 
                                     transition-all duration-1000 ease-in-out
                                     ${idx === activeImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'}
-                                    ${isScriptExpanded ? 'scale-110' : 'scale-100'} 
+                                    ${isScriptExpanded ? 'scale-110 lg:scale-100' : 'scale-100'} 
                                 `}
                                 alt="Artifact" 
                              />
@@ -516,7 +516,7 @@ const App: React.FC = () => {
                                 className={`
                                     w-full h-full object-contain bg-black/50 backdrop-blur-xl 
                                     transition-all duration-1000 ease-in-out
-                                    ${isScriptExpanded ? 'scale-110' : 'scale-100'}
+                                    ${isScriptExpanded ? 'scale-110 lg:scale-100' : 'scale-100'}
                                 `} 
                                 alt="Artifact" 
                             />
@@ -538,8 +538,8 @@ const App: React.FC = () => {
                              </div>
                         </div>
 
-                         {/* Progress Bar */}
-                         <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/30 cursor-pointer z-30" onClick={(e) => e.stopPropagation()}>
+                         {/* Progress Bar (Mobile) */}
+                         <div className="lg:hidden absolute bottom-0 left-0 right-0 h-1 bg-white/30 cursor-pointer z-30" onClick={(e) => e.stopPropagation()}>
                                 <div className="h-full bg-gold-500" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
                                 <input 
                                     type="range" 
@@ -556,16 +556,16 @@ const App: React.FC = () => {
                 {/* 2. SCRIPT/CONTENT CONTAINER */}
                 <div 
                     className={`
-                        w-full lg:w-1/2 lg:h-full lg:order-1 lg:static
+                        w-full lg:w-[450px] lg:h-full lg:order-1 lg:static
                         absolute bottom-0 z-40 flex flex-col
                         bg-egypt-dark lg:bg-transparent
                         rounded-t-3xl lg:rounded-none
                         shadow-[0_-5px_20px_rgba(0,0,0,0.5)] lg:shadow-none
                         transition-all duration-500 ease-in-out will-change-transform
-                        ${isScriptExpanded ? 'h-[75%]' : 'h-[35%]'}
+                        ${isScriptExpanded ? 'h-[75%] lg:h-full' : 'h-[35%] lg:h-full'}
                     `}
                 >
-                    {/* HANDLE (Touch Gestures) */}
+                    {/* HANDLE (Touch Gestures - Mobile Only) */}
                     <div 
                         className="w-full flex justify-center pt-3 pb-1 lg:hidden cursor-grab active:cursor-grabbing" 
                         onClick={toggleLayout}
@@ -594,7 +594,7 @@ const App: React.FC = () => {
 
                          <div className="flex-1 min-w-0 pr-4">
                              <div className="text-gold-500 text-[10px] font-bold uppercase tracking-wider mb-1 truncate">{currentTrack.category}</div>
-                             <h1 className="text-white font-bold text-lg lg:text-4xl leading-tight truncate lg:whitespace-normal">{currentTrack.title}</h1>
+                             <h1 className="text-white font-bold text-lg lg:text-3xl leading-tight truncate lg:whitespace-normal">{currentTrack.title}</h1>
                              <div className="text-gray-400 text-xs mt-1 font-mono lg:hidden">{formatTime(currentTime)} / {formatTime(duration)}</div>
                          </div>
                          
@@ -655,7 +655,7 @@ const App: React.FC = () => {
                                         {!isScriptExpanded && (
                                             <button 
                                                 onClick={() => setIsScriptExpanded(true)}
-                                                className="flex items-center gap-2 text-xs font-bold text-gold-400 hover:text-white bg-gold-500/10 hover:bg-gold-500/20 border border-gold-500/20 px-3 py-1.5 rounded-lg transition-all active:scale-95"
+                                                className="flex items-center gap-2 text-xs font-bold text-gold-400 hover:text-white bg-gold-500/10 hover:bg-gold-500/20 border border-gold-500/20 px-3 py-1.5 rounded-lg transition-all active:scale-95 lg:hidden"
                                             >
                                                 {t.readMore}
                                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
