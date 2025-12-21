@@ -648,9 +648,22 @@ const App: React.FC = () => {
                                 </div>
                             ) : aiScript ? (
                                 <div className="mt-2 bg-black/20 backdrop-blur-sm p-6 rounded-2xl border border-white/5">
-                                    <h3 className="text-gold-400 font-bold mb-4 uppercase text-sm tracking-wider border-b border-white/10 pb-2">
-                                        {t.script}
-                                    </h3>
+                                    <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-4">
+                                        <h3 className="text-gold-400 font-bold uppercase text-sm tracking-wider">
+                                            {t.script}
+                                        </h3>
+                                        {!isScriptExpanded && (
+                                            <button 
+                                                onClick={() => setIsScriptExpanded(true)}
+                                                className="flex items-center gap-2 text-xs font-bold text-gold-400 hover:text-white bg-gold-500/10 hover:bg-gold-500/20 border border-gold-500/20 px-3 py-1.5 rounded-lg transition-all active:scale-95"
+                                            >
+                                                {t.readMore}
+                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                                                </svg>
+                                            </button>
+                                        )}
+                                    </div>
                                     <p className="whitespace-pre-line leading-relaxed">{aiScript}</p>
                                     <div className="flex items-center gap-2 mt-6 text-xs text-gray-500 border-t border-white/10 pt-4">
                                         <span className="text-gold-500">✦</span>
