@@ -5,7 +5,7 @@ import { TRANSLATIONS } from './constants';
 import { fetchAudioContent } from './services/contentService';
 import { translateToursData } from './services/translationService';
 import { verifyTicket } from './services/authService';
-import { AIAssistant } from './components/AIAssistant';
+// AIAssistant removed as requested
 import { generateArtifactScript } from './services/aiService';
 
 const App: React.FC = () => {
@@ -369,12 +369,12 @@ const App: React.FC = () => {
           onEnded={() => { if (nextTrack) handlePlayNext(); else setIsPlaying(false); }} 
       />
 
-      <AIAssistant lang={language} />
+      {/* AIAssistant removed per request */}
 
       {/* --- SIDEBAR NAVIGATION --- */}
       <aside 
           className={`
-            absolute inset-0 z-50 w-full lg:static lg:z-auto lg:w-[350px] 
+            absolute inset-0 z-50 w-full lg:static lg:z-auto lg:w-[350px] lg:shrink-0
             bg-egypt-panel/95 border-r border-gray-700/50 flex flex-col h-full 
             transition-transform duration-300 ease-in-out will-change-transform
             ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%] lg:translate-x-0' : 'translate-x-0'}
@@ -464,7 +464,7 @@ const App: React.FC = () => {
       )}
 
       {/* --- MAIN AREA --- */}
-      <main className="flex-1 relative bg-black h-full overflow-hidden">
+      <main className="flex-1 relative bg-black h-full overflow-hidden flex flex-col">
         {!currentTrack ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center p-10 text-center">
                 <BackgroundSlideshow />
@@ -483,10 +483,10 @@ const App: React.FC = () => {
         ) : (
             <div className="flex flex-col lg:flex-row h-full w-full relative z-30 animate-fadeIn bg-black">
                 
-                {/* 1. MEDIA CONTAINER */}
+                {/* 1. MEDIA CONTAINER (Image) */}
                 <div 
                     className={`
-                        relative w-full lg:flex-1 lg:order-2
+                        relative w-full lg:flex-1 lg:order-1
                         transition-all duration-500 ease-in-out will-change-contents
                         ${isScriptExpanded ? 'h-[25%] lg:h-full' : 'h-[65%] lg:h-full'} 
                     `}
@@ -529,7 +529,7 @@ const App: React.FC = () => {
 
                         {/* Play Overlay */}
                         <div className={`absolute inset-0 flex items-center justify-center bg-black/20 z-20 transition-opacity duration-300 ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'} ${isScriptExpanded ? 'opacity-0 pointer-events-none' : ''}`}>
-                             <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white border border-white/20 shadow-xl" onClick={(e) => { e.stopPropagation(); togglePlay(); }}>
+                             <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white border border-white/20 shadow-xl cursor-pointer" onClick={(e) => { e.stopPropagation(); togglePlay(); }}>
                                 {isPlaying ? (
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                                 ) : (
@@ -556,7 +556,7 @@ const App: React.FC = () => {
                 {/* 2. SCRIPT/CONTENT CONTAINER */}
                 <div 
                     className={`
-                        w-full lg:w-[450px] lg:h-full lg:order-1 lg:static
+                        w-full lg:w-[450px] lg:h-full lg:order-2 lg:static lg:border-l lg:border-white/10
                         absolute bottom-0 z-40 flex flex-col
                         bg-egypt-dark lg:bg-transparent
                         rounded-t-3xl lg:rounded-none
@@ -576,7 +576,7 @@ const App: React.FC = () => {
                     </div>
 
                     {/* HEADER / CONTROLS */}
-                    <div className="px-6 py-2 border-b border-white/10 flex items-center justify-between shrink-0 bg-egypt-dark/95 backdrop-blur-sm lg:bg-transparent lg:border-none lg:pt-12 lg:px-12">
+                    <div className="px-6 py-2 border-b border-white/10 flex items-center justify-between shrink-0 bg-egypt-dark/95 backdrop-blur-sm lg:bg-transparent lg:border-none lg:pt-8 lg:px-8">
                          <button 
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -613,9 +613,9 @@ const App: React.FC = () => {
                     </div>
 
                     {/* Desktop Controls */}
-                    <div className="hidden lg:flex px-12 py-6 items-center gap-6 border-b border-white/10">
-                         <button onClick={togglePlay} className="w-16 h-16 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg hover:scale-105 transition-transform">
-                             {isPlaying ? <svg className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg> : <svg className="h-8 w-8 ml-1" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>}
+                    <div className="hidden lg:flex px-8 py-6 items-center gap-6 border-b border-white/10 bg-egypt-dark">
+                         <button onClick={togglePlay} className="w-14 h-14 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg hover:scale-105 transition-transform">
+                             {isPlaying ? <svg className="h-7 w-7" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg> : <svg className="h-7 w-7 ml-1" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>}
                          </button>
                          <div className="flex-1">
                              <div className="flex justify-between text-xs text-gray-400 mb-2 font-mono">
@@ -627,8 +627,8 @@ const App: React.FC = () => {
                                  <input type="range" min={0} max={duration || 100} value={currentTime} onChange={handleSeek} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
                              </div>
                              <div className="flex justify-center gap-8 mt-4">
-                                <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
-                                <button onClick={handlePlayNext} disabled={!nextTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
+                                <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-6 w-6 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
+                                <button onClick={handlePlayNext} disabled={!nextTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-6 w-6 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
                              </div>
                          </div>
                     </div>
@@ -637,7 +637,7 @@ const App: React.FC = () => {
                     <div 
                         ref={scriptContainerRef}
                         onScroll={handleScriptScroll}
-                        className="flex-1 overflow-y-auto custom-scrollbar p-6 lg:px-12 pb-20 scroll-smooth"
+                        className="flex-1 overflow-y-auto custom-scrollbar p-6 lg:px-8 pb-20 scroll-smooth"
                     >
                          <div className="prose prose-invert prose-lg max-w-none text-gray-200 leading-relaxed">
                             {/* AI SCRIPT */}
