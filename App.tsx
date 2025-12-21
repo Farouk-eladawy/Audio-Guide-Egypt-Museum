@@ -29,6 +29,10 @@ const App: React.FC = () => {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
+  // Layout State (Mobile Reading Mode)
+  const [isScriptExpanded, setIsScriptExpanded] = useState(false);
+  const scriptContainerRef = useRef<HTMLDivElement>(null);
+
   // AI Script State
   const [aiScript, setAiScript] = useState<string>('');
   const [isGeneratingScript, setIsGeneratingScript] = useState(false);
@@ -140,8 +144,6 @@ const App: React.FC = () => {
   }, [currentTrack]);
 
   // 2. Calculate Active Image Index based on Audio Duration
-  // This distributes images evenly across the timeline.
-  // [ Image 1 ][ Image 2 ][ Image 3 ] -> Total Duration
   const activeImageIndex = useMemo(() => {
     if (uniqueImages.length <= 1) return 0;
     if (!duration || duration === 0) return 0;
@@ -159,11 +161,11 @@ const App: React.FC = () => {
     const fetchScript = async () => {
       if (!currentTrack) {
         setAiScript('');
+        setIsScriptExpanded(false); // Reset layout on track change
         return;
       }
 
       // Check if description exists in Airtable/Database
-      // If it exists, use it directly to avoid AI Quota calls, as requested.
       if (currentTrack.description && currentTrack.description.trim().length > 5) {
         setAiScript(currentTrack.description);
         return;
@@ -307,6 +309,22 @@ const App: React.FC = () => {
     }
   };
 
+  // --- INTERACTION LOGIC (Scroll & Resize) ---
+  const handleScriptScroll = (e: React.UIEvent<HTMLDivElement>) => {
+      // If user scrolls down significantly (>50px) and it's not expanded, expand it.
+      if (e.currentTarget.scrollTop > 50 && !isScriptExpanded) {
+          setIsScriptExpanded(true);
+      }
+  };
+
+  const toggleLayout = () => {
+      setIsScriptExpanded(!isScriptExpanded);
+      // If closing, scroll back to top
+      if (isScriptExpanded && scriptContainerRef.current) {
+          scriptContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+  };
+
   // --- RENDER ---
   if (authStatus === 'verifying' || isContentLoading) {
     return (
@@ -336,10 +354,10 @@ const App: React.FC = () => {
 
       <AIAssistant lang={language} />
 
-      {/* --- SIDEBAR NAVIGATION (Main List) --- */}
+      {/* --- SIDEBAR NAVIGATION (Main List - Desktop Only or Hidden on Mobile) --- */}
       <aside 
           className={`
-            absolute inset-0 z-20 w-full lg:static lg:w-[25%] lg:min-w-[320px] 
+            absolute inset-0 z-50 w-full lg:static lg:z-auto lg:w-[25%] lg:min-w-[320px] 
             bg-egypt-panel/95 border-r border-gray-700/50 flex flex-col h-full 
             transition-transform duration-300 ease-in-out
             ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%] lg:translate-x-0' : 'translate-x-0'}
@@ -447,15 +465,23 @@ const App: React.FC = () => {
                 </div>
             </div>
         ) : (
-            /* PLAYER UI - RESTRUCTURED FOR YOUTUBE-LIKE MOBILE EXPERIENCE */
-            <div className="flex flex-col lg:flex-row h-full w-full relative z-30 animate-fadeIn bg-egypt-dark">
+            /* --- DYNAMIC SPLIT LAYOUT (MOBILE & DESKTOP) --- */
+            <div className="flex flex-col lg:flex-row h-full w-full relative z-30 animate-fadeIn bg-black">
                 
-                {/* 1. MEDIA PLAYER SECTION (Mobile: Top / Desktop: Right) */}
-                <div className="order-1 lg:order-2 w-full lg:w-1/2 aspect-video lg:h-full lg:aspect-auto flex-shrink-0 relative bg-black group">
-                    {/* Image / Video Placeholder */}
-                    <div className="w-full h-full relative flex items-center justify-center overflow-hidden" onClick={togglePlay}>
-                        
-                        {/* Slideshow: Render All Images and Fade between them based on activeImageIndex */}
+                {/* 1. MEDIA CONTAINER (Top on Mobile, Right on Desktop) 
+                    - Mobile: Height changes based on `isScriptExpanded`
+                    - Desktop: Always 50% width
+                */}
+                <div 
+                    className={`
+                        relative w-full lg:w-1/2 lg:h-full lg:order-2 lg:flex-1
+                        transition-all duration-500 ease-in-out
+                        ${isScriptExpanded ? 'h-[25%]' : 'h-[65%]'} 
+                    `}
+                >
+                    {/* Media Content */}
+                    <div className="w-full h-full relative flex items-center justify-center overflow-hidden bg-black" onClick={() => setIsScriptExpanded(false)}>
+                        {/* Images */}
                         {uniqueImages.length > 0 ? (
                            uniqueImages.map((img, idx) => (
                              <img 
@@ -476,28 +502,24 @@ const App: React.FC = () => {
                             />
                         )}
 
-                        {/* Background for "Video" feel (Uses the current active image for consistency) */}
+                        {/* Background for "Video" feel */}
                         <div 
                             className="absolute inset-0 bg-cover bg-center blur-md opacity-30 -z-10 transition-all duration-1000"
                             style={{ backgroundImage: `url(${uniqueImages[activeImageIndex] || uniqueImages[0] || ''})` }}
                         />
 
-                        {/* PLAY/PAUSE OVERLAY (Common) */}
-                        <div className={`absolute inset-0 flex items-center justify-center bg-black/20 z-20 transition-opacity duration-300 ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'}`}>
-                             <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white border border-white/20 shadow-xl">
+                        {/* PLAY/PAUSE OVERLAY (Hidden if Expanded on Mobile to allow viewing image clearly) */}
+                        <div className={`absolute inset-0 flex items-center justify-center bg-black/20 z-20 transition-opacity duration-300 ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'} ${isScriptExpanded ? 'opacity-0' : ''}`}>
+                             <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white border border-white/20 shadow-xl" onClick={togglePlay}>
                                 {isPlaying ? (
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                                    </svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                                 ) : (
-                                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'mr-1' : 'ml-1'}`} viewBox="0 0 20 20" fill="currentColor">
-                                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
-                                    </svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'mr-1' : 'ml-1'}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
                                 )}
                              </div>
                         </div>
 
-                         {/* PROGRESS BAR (Integrated into Player for Mobile) */}
+                         {/* PROGRESS BAR (Integrated) */}
                          <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/30 cursor-pointer z-30" onClick={(e) => e.stopPropagation()}>
                                 <div className="h-full bg-gold-500" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
                                 <input 
@@ -510,68 +532,78 @@ const App: React.FC = () => {
                                 />
                          </div>
                     </div>
-                
-                    {/* DESKTOP ONLY CONTROLS OVERLAY (The full overlay seen previously) */}
-                    <div 
-                        className="hidden lg:flex absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/90 to-transparent pt-20 pb-8 px-8 z-30 flex-col gap-4"
-                        onClick={(e) => e.stopPropagation()} 
-                    >
-                         {/* Desktop Progress & Controls (Preserved from previous logic) */}
-                        <div className="w-full h-1.5 bg-white/20 rounded-full cursor-pointer relative group/progress">
-                             <div className="absolute inset-0 bg-gold-500 rounded-full" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
-                             <input type="range" min={0} max={duration || 100} value={currentTime} onChange={handleSeek} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                        </div>
-                        <div className="flex items-center justify-center gap-8 mt-2">
-                             <button onClick={handlePlayPrev} disabled={!prevTrack} className="p-3 rounded-full hover:bg-white/5 transition-colors text-white disabled:opacity-30">
+                </div>
+
+                {/* 2. SCRIPT/CONTENT CONTAINER (Bottom Sheet on Mobile, Left on Desktop) 
+                    - Mobile: Slides up/down. Rounded Top. Shadow.
+                    - Desktop: Static left column.
+                */}
+                <div 
+                    className={`
+                        w-full lg:w-1/2 lg:h-full lg:order-1 lg:static
+                        absolute bottom-0 z-40 flex flex-col
+                        bg-egypt-dark lg:bg-transparent
+                        rounded-t-3xl lg:rounded-none
+                        shadow-[0_-5px_20px_rgba(0,0,0,0.5)] lg:shadow-none
+                        transition-all duration-500 ease-in-out
+                        ${isScriptExpanded ? 'h-[75%]' : 'h-[35%]'}
+                    `}
+                >
+                    {/* HANDLE (Mobile Only) - Tap to Toggle */}
+                    <div className="w-full flex justify-center pt-3 pb-1 lg:hidden cursor-pointer" onClick={toggleLayout}>
+                        <div className="w-12 h-1.5 bg-gray-600 rounded-full" />
+                    </div>
+
+                    {/* HEADER / CONTROLS (Sticky Top of Sheet) */}
+                    <div className="px-6 py-2 border-b border-white/10 flex items-center justify-between shrink-0 bg-egypt-dark/95 backdrop-blur-sm lg:bg-transparent lg:border-none lg:pt-12 lg:px-12">
+                         <div className="flex-1 min-w-0 pr-4">
+                             <div className="text-gold-500 text-[10px] font-bold uppercase tracking-wider mb-1 truncate">{currentTrack.category}</div>
+                             <h1 className="text-white font-bold text-lg lg:text-4xl leading-tight truncate lg:whitespace-normal">{currentTrack.title}</h1>
+                             <div className="text-gray-400 text-xs mt-1 font-mono lg:hidden">{formatTime(currentTime)} / {formatTime(duration)}</div>
+                         </div>
+                         
+                         {/* Controls (Mobile Compact) */}
+                         <div className="flex items-center gap-3 lg:hidden">
+                            <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30">
                                 <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-                             </button>
-                             <button onClick={togglePlay} className="w-16 h-16 bg-white text-black rounded-full flex items-center justify-center hover:scale-105 transition-transform">
-                                {isPlaying ? <svg className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg> : <svg className="h-8 w-8 ml-1" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>}
-                             </button>
-                             <button onClick={handlePlayNext} disabled={!nextTrack} className="p-3 rounded-full hover:bg-white/5 transition-colors text-white disabled:opacity-30">
+                            </button>
+                            <button onClick={togglePlay} className="w-10 h-10 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg">
+                                {isPlaying ? <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg> : <svg className="h-5 w-5 ml-0.5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>}
+                            </button>
+                            <button onClick={handlePlayNext} disabled={!nextTrack} className="text-gray-400 hover:text-white disabled:opacity-30">
                                 <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                             </button>
-                        </div>
-                    </div>
-                </div>
-
-                {/* 2. MOBILE INFO & CONTROLS BAR (Mobile: Below Video / Desktop: Hidden/Integrated) */}
-                <div className="order-2 lg:hidden bg-egypt-panel border-b border-gray-700/50 p-4 flex items-center justify-between gap-4 shadow-lg z-20">
-                    <div className="flex-1 min-w-0">
-                         <div className="text-gold-500 text-[10px] font-bold uppercase tracking-wider mb-1">{currentTrack.category}</div>
-                         <h1 className="text-white font-bold text-lg leading-tight truncate">{currentTrack.title}</h1>
-                         <div className="text-gray-400 text-xs mt-1 font-mono">{formatTime(currentTime)} / {formatTime(duration)}</div>
+                            </button>
+                         </div>
                     </div>
 
-                    {/* Next/Prev Buttons moved here for Mobile */}
-                    <div className="flex items-center gap-4">
-                        <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30 p-2">
-                             <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                            </svg>
-                        </button>
-                        <button onClick={handlePlayNext} disabled={!nextTrack} className="text-white hover:text-gold-400 disabled:opacity-30 p-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                            </svg>
-                        </button>
+                    {/* DESKTOP CONTROLS (Visible only on Desktop) */}
+                    <div className="hidden lg:flex px-12 py-6 items-center gap-6 border-b border-white/10">
+                         <button onClick={togglePlay} className="w-16 h-16 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg hover:scale-105 transition-transform">
+                             {isPlaying ? <svg className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg> : <svg className="h-8 w-8 ml-1" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>}
+                         </button>
+                         <div className="flex-1">
+                             <div className="flex justify-between text-xs text-gray-400 mb-2 font-mono">
+                                 <span>{formatTime(currentTime)}</span>
+                                 <span>{formatTime(duration)}</span>
+                             </div>
+                             <div className="w-full h-1.5 bg-white/20 rounded-full cursor-pointer relative group">
+                                 <div className="absolute inset-0 bg-gold-500 rounded-full" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
+                                 <input type="range" min={0} max={duration || 100} value={currentTime} onChange={handleSeek} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                             </div>
+                             <div className="flex justify-center gap-8 mt-4">
+                                <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
+                                <button onClick={handlePlayNext} disabled={!nextTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
+                             </div>
+                         </div>
                     </div>
-                </div>
 
-                {/* 3. SCRIPT & TEXT CONTENT (Mobile: Bottom / Desktop: Left) */}
-                <div className="order-3 lg:order-1 flex-1 w-full lg:w-1/2 overflow-y-auto custom-scrollbar bg-egypt-dark">
-                    <div className="p-6 lg:p-12 pb-32 lg:pb-12">
-                        {/* Desktop Title (Hidden on Mobile as it's in the bar) */}
-                        <div className="hidden lg:block">
-                            <div className="inline-block px-3 py-1 mb-4 rounded-full bg-gold-500/20 border border-gold-500/30 text-gold-400 text-xs font-bold uppercase tracking-widest">
-                                {currentTrack.category}
-                            </div>
-                            <h1 className="text-3xl lg:text-5xl font-bold text-white mb-6 leading-tight drop-shadow-md">
-                                {currentTrack.title}
-                            </h1>
-                        </div>
-                        
-                        <div className="prose prose-invert prose-lg max-w-none text-gray-200 leading-relaxed">
+                    {/* SCRIPT CONTENT (Scrollable Area) */}
+                    <div 
+                        ref={scriptContainerRef}
+                        onScroll={handleScriptScroll}
+                        className="flex-1 overflow-y-auto custom-scrollbar p-6 lg:px-12 pb-20"
+                    >
+                         <div className="prose prose-invert prose-lg max-w-none text-gray-200 leading-relaxed">
                             {/* AI SCRIPT DISPLAY */}
                             {isGeneratingScript ? (
                                 <div className="flex items-center gap-3 text-gold-300 animate-pulse mt-4 p-5 bg-gold-900/20 rounded-xl border border-gold-500/20">
