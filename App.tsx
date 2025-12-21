@@ -311,9 +311,16 @@ const App: React.FC = () => {
 
   // --- INTERACTION LOGIC (Scroll & Resize) ---
   const handleScriptScroll = (e: React.UIEvent<HTMLDivElement>) => {
-      // If user scrolls down significantly (>50px) and it's not expanded, expand it.
-      if (e.currentTarget.scrollTop > 50 && !isScriptExpanded) {
+      const scrollTop = e.currentTarget.scrollTop;
+      
+      // Expand text (shrink media) when scrolling down
+      if (scrollTop > 50 && !isScriptExpanded) {
           setIsScriptExpanded(true);
+      }
+      
+      // Collapse text (expand media) when scrolling back to top (REVERSE SYSTEM)
+      if (scrollTop === 0 && isScriptExpanded) {
+          setIsScriptExpanded(false);
       }
   };
 
@@ -481,15 +488,17 @@ const App: React.FC = () => {
                 >
                     {/* Media Content */}
                     <div className="w-full h-full relative flex items-center justify-center overflow-hidden bg-black" onClick={() => setIsScriptExpanded(false)}>
-                        {/* Images */}
+                        {/* Images with Zoom Effect */}
                         {uniqueImages.length > 0 ? (
                            uniqueImages.map((img, idx) => (
                              <img 
                                 key={idx}
                                 src={img} 
                                 className={`
-                                    absolute inset-0 w-full h-full object-contain bg-black/50 backdrop-blur-xl transition-opacity duration-1000 ease-in-out
+                                    absolute inset-0 w-full h-full object-contain bg-black/50 backdrop-blur-xl 
+                                    transition-all duration-1000 ease-in-out
                                     ${idx === activeImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'}
+                                    ${isScriptExpanded ? 'scale-110' : 'scale-100'} 
                                 `}
                                 alt="Artifact" 
                              />
@@ -497,7 +506,11 @@ const App: React.FC = () => {
                         ) : (
                             <img 
                                 src={'https://placehold.co/800x600/1a1a1a/D4AF37/png?text=Audio+Guide'} 
-                                className="w-full h-full object-contain bg-black/50 backdrop-blur-xl" 
+                                className={`
+                                    w-full h-full object-contain bg-black/50 backdrop-blur-xl 
+                                    transition-all duration-1000 ease-in-out
+                                    ${isScriptExpanded ? 'scale-110' : 'scale-100'}
+                                `} 
                                 alt="Artifact" 
                             />
                         )}
