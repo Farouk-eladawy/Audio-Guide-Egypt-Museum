@@ -131,6 +131,28 @@ const App: React.FC = () => {
       return tracks;
   }, [allowedTours]);
 
+  // --- IMAGE MANAGEMENT ---
+  // 1. Get unique images
+  const uniqueImages = useMemo(() => {
+    if (!currentTrack?.images) return [];
+    // Deduplicate images
+    return Array.from(new Set(currentTrack.images)).filter((img: string) => img && img.trim().length > 0);
+  }, [currentTrack]);
+
+  // 2. Calculate Active Image Index based on Audio Duration
+  // This distributes images evenly across the timeline.
+  // [ Image 1 ][ Image 2 ][ Image 3 ] -> Total Duration
+  const activeImageIndex = useMemo(() => {
+    if (uniqueImages.length <= 1) return 0;
+    if (!duration || duration === 0) return 0;
+    
+    // Calculate index: (CurrentTime / TotalDuration) * TotalImages
+    const index = Math.floor((currentTime / duration) * uniqueImages.length);
+    
+    // Clamp to ensure we don't exceed array bounds
+    return Math.min(index, uniqueImages.length - 1);
+  }, [currentTime, duration, uniqueImages.length]);
+
 
   // --- AI SCRIPT GENERATION / TRANSLATION ---
   useEffect(() => {
@@ -432,19 +454,36 @@ const App: React.FC = () => {
                 <div className="order-1 lg:order-2 w-full lg:w-1/2 aspect-video lg:h-full lg:aspect-auto flex-shrink-0 relative bg-black group">
                     {/* Image / Video Placeholder */}
                     <div className="w-full h-full relative flex items-center justify-center overflow-hidden" onClick={togglePlay}>
-                        <img 
-                            src={currentTrack.images?.[0] || 'https://placehold.co/800x600/1a1a1a/D4AF37/png?text=Audio+Guide'} 
-                            className="w-full h-full object-contain bg-black/50 backdrop-blur-xl" 
-                            alt="Artifact" 
-                        />
-                        {/* Background for "Video" feel */}
+                        
+                        {/* Slideshow: Render All Images and Fade between them based on activeImageIndex */}
+                        {uniqueImages.length > 0 ? (
+                           uniqueImages.map((img, idx) => (
+                             <img 
+                                key={idx}
+                                src={img} 
+                                className={`
+                                    absolute inset-0 w-full h-full object-contain bg-black/50 backdrop-blur-xl transition-opacity duration-1000 ease-in-out
+                                    ${idx === activeImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'}
+                                `}
+                                alt="Artifact" 
+                             />
+                           ))
+                        ) : (
+                            <img 
+                                src={'https://placehold.co/800x600/1a1a1a/D4AF37/png?text=Audio+Guide'} 
+                                className="w-full h-full object-contain bg-black/50 backdrop-blur-xl" 
+                                alt="Artifact" 
+                            />
+                        )}
+
+                        {/* Background for "Video" feel (Uses the current active image for consistency) */}
                         <div 
-                            className="absolute inset-0 bg-cover bg-center blur-md opacity-30 -z-10"
-                            style={{ backgroundImage: `url(${currentTrack.images?.[0] || ''})` }}
+                            className="absolute inset-0 bg-cover bg-center blur-md opacity-30 -z-10 transition-all duration-1000"
+                            style={{ backgroundImage: `url(${uniqueImages[activeImageIndex] || uniqueImages[0] || ''})` }}
                         />
 
                         {/* PLAY/PAUSE OVERLAY (Common) */}
-                        <div className={`absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-300 ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'}`}>
+                        <div className={`absolute inset-0 flex items-center justify-center bg-black/20 z-20 transition-opacity duration-300 ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'}`}>
                              <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white border border-white/20 shadow-xl">
                                 {isPlaying ? (
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor">
@@ -459,7 +498,7 @@ const App: React.FC = () => {
                         </div>
 
                          {/* PROGRESS BAR (Integrated into Player for Mobile) */}
-                         <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/30 cursor-pointer" onClick={(e) => e.stopPropagation()}>
+                         <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/30 cursor-pointer z-30" onClick={(e) => e.stopPropagation()}>
                                 <div className="h-full bg-gold-500" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
                                 <input 
                                     type="range" 
