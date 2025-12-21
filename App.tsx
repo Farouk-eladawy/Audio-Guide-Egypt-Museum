@@ -32,6 +32,7 @@ const App: React.FC = () => {
   // Layout State (Mobile Reading Mode)
   const [isScriptExpanded, setIsScriptExpanded] = useState(false);
   const scriptContainerRef = useRef<HTMLDivElement>(null);
+  const touchStartY = useRef<number>(0);
 
   // AI Script State
   const [aiScript, setAiScript] = useState<string>('');
@@ -114,8 +115,6 @@ const App: React.FC = () => {
     const filtered: ToursData = {};
     // Filter tours based on ticket permissions
     Object.keys(toursContent).forEach(key => {
-        // If ticket type is 'Both', show everything. Otherwise match key exactly.
-        // Also handling case-insensitive comparison just in case.
         const type = ticket.tourType || 'Both';
         if (type === 'Both' || type.toLowerCase() === key.toLowerCase()) {
             filtered[key] = toursContent[key];
@@ -136,22 +135,15 @@ const App: React.FC = () => {
   }, [allowedTours]);
 
   // --- IMAGE MANAGEMENT ---
-  // 1. Get unique images
   const uniqueImages = useMemo(() => {
     if (!currentTrack?.images) return [];
-    // Deduplicate images
     return Array.from(new Set(currentTrack.images)).filter((img: string) => img && img.trim().length > 0);
   }, [currentTrack]);
 
-  // 2. Calculate Active Image Index based on Audio Duration
   const activeImageIndex = useMemo(() => {
     if (uniqueImages.length <= 1) return 0;
     if (!duration || duration === 0) return 0;
-    
-    // Calculate index: (CurrentTime / TotalDuration) * TotalImages
     const index = Math.floor((currentTime / duration) * uniqueImages.length);
-    
-    // Clamp to ensure we don't exceed array bounds
     return Math.min(index, uniqueImages.length - 1);
   }, [currentTime, duration, uniqueImages.length]);
 
@@ -161,17 +153,15 @@ const App: React.FC = () => {
     const fetchScript = async () => {
       if (!currentTrack) {
         setAiScript('');
-        setIsScriptExpanded(false); // Reset layout on track change
+        setIsScriptExpanded(false); 
         return;
       }
 
-      // Check if description exists in Airtable/Database
       if (currentTrack.description && currentTrack.description.trim().length > 5) {
         setAiScript(currentTrack.description);
         return;
       }
 
-      // If no description exists, then use AI to generate it
       setIsGeneratingScript(true);
       setAiScript(''); 
 
@@ -185,7 +175,6 @@ const App: React.FC = () => {
         setAiScript(script);
       } catch (error) {
         console.error("Failed to generate script", error);
-        // Fallback to existing description if AI fails
         setAiScript(currentTrack.description || "");
       } finally {
         setIsGeneratingScript(false);
@@ -309,24 +298,45 @@ const App: React.FC = () => {
     }
   };
 
-  // --- INTERACTION LOGIC (Scroll & Resize) ---
+  // --- INTERACTION LOGIC (Improved Swipe & Scroll) ---
+  
+  // 1. Scroll within content
   const handleScriptScroll = (e: React.UIEvent<HTMLDivElement>) => {
       const scrollTop = e.currentTarget.scrollTop;
       
-      // Expand text (shrink media) when scrolling down
-      if (scrollTop > 50 && !isScriptExpanded) {
+      // Only check for reverse scroll (collapse) here. 
+      // Expansion is handled by swipe to prevent jittery "scroll down vs expand" conflict.
+      if (scrollTop === 0 && isScriptExpanded) {
+          // We don't auto-collapse immediately on 0 to avoid bouncing.
+          // The user can swipe down the handle to collapse.
+      }
+  };
+
+  // 2. Gesture Handling for the "Handle" area
+  const onTouchStart = (e: React.TouchEvent) => {
+      touchStartY.current = e.touches[0].clientY;
+  };
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+      const touchEndY = e.changedTouches[0].clientY;
+      const diff = touchStartY.current - touchEndY; // Positive = Swipe Up, Negative = Swipe Down
+
+      // Swipe Up (Expand)
+      if (diff > 50 && !isScriptExpanded) {
           setIsScriptExpanded(true);
       }
       
-      // Collapse text (expand media) when scrolling back to top (REVERSE SYSTEM)
-      if (scrollTop === 0 && isScriptExpanded) {
-          setIsScriptExpanded(false);
+      // Swipe Down (Collapse)
+      if (diff < -50 && isScriptExpanded) {
+          // Only collapse if we are at the top of the scroll container
+          if (scriptContainerRef.current && scriptContainerRef.current.scrollTop <= 0) {
+              setIsScriptExpanded(false);
+          }
       }
   };
 
   const toggleLayout = () => {
       setIsScriptExpanded(!isScriptExpanded);
-      // If closing, scroll back to top
       if (isScriptExpanded && scriptContainerRef.current) {
           scriptContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -361,12 +371,12 @@ const App: React.FC = () => {
 
       <AIAssistant lang={language} />
 
-      {/* --- SIDEBAR NAVIGATION (Main List - Desktop Only or Hidden on Mobile) --- */}
+      {/* --- SIDEBAR NAVIGATION --- */}
       <aside 
           className={`
             absolute inset-0 z-50 w-full lg:static lg:z-auto lg:w-[25%] lg:min-w-[320px] 
             bg-egypt-panel/95 border-r border-gray-700/50 flex flex-col h-full 
-            transition-transform duration-300 ease-in-out
+            transition-transform duration-300 ease-in-out will-change-transform
             ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%] lg:translate-x-0' : 'translate-x-0'}
           `}
       >
@@ -399,7 +409,6 @@ const App: React.FC = () => {
             ) : (
                 Object.entries(allowedTours).map(([tourName, sections]) => (
                     <div key={tourName} className="animate-fadeIn">
-                        {/* Only show tour header if we have more than one tour or just for structure */}
                         <h2 className="text-gold-500/80 font-bold text-lg mb-3 px-2 border-b border-gold-500/20 pb-1">{tourName}</h2>
                         <div className="space-y-4">
                             {(sections as AudioSection[]).map(section => (
@@ -436,12 +445,13 @@ const App: React.FC = () => {
          </div>
       </aside>
 
-      {/* --- MOBILE BACK BUTTON (Floating - Closes Player to return to List) --- */}
+      {/* --- MOBILE BACK BUTTON (Floating - Always Accessible) --- */}
       {currentTrack && (
         <button 
            onClick={() => { 
              setCurrentTrack(null); 
              setIsPlaying(false);
+             setIsScriptExpanded(false);
            }} 
            className="lg:hidden fixed top-4 left-4 z-[100] bg-black/60 hover:bg-black/80 p-2 rounded-full text-white backdrop-blur-md border border-white/10 shadow-lg transition-transform active:scale-90"
            dir="ltr"
@@ -453,10 +463,9 @@ const App: React.FC = () => {
         </button>
       )}
 
-      {/* --- MAIN AREA (Player or Placeholder) --- */}
+      {/* --- MAIN AREA --- */}
       <main className="flex-1 relative bg-black h-full overflow-hidden">
         {!currentTrack ? (
-            /* DESKTOP/MOBILE PLACEHOLDER (When no track selected) */
             <div className="absolute inset-0 flex flex-col items-center justify-center p-10 text-center">
                 <BackgroundSlideshow />
                 <div className="relative z-10 max-w-2xl bg-black/40 backdrop-blur-md p-8 rounded-3xl border border-white/10">
@@ -472,28 +481,26 @@ const App: React.FC = () => {
                 </div>
             </div>
         ) : (
-            /* --- DYNAMIC SPLIT LAYOUT (MOBILE & DESKTOP) --- */
             <div className="flex flex-col lg:flex-row h-full w-full relative z-30 animate-fadeIn bg-black">
                 
-                {/* 1. MEDIA CONTAINER (Top on Mobile, Right on Desktop) 
-                    - Mobile: Height changes based on `isScriptExpanded`
-                    - Desktop: Always 50% width
-                */}
+                {/* 1. MEDIA CONTAINER */}
                 <div 
                     className={`
                         relative w-full lg:w-1/2 lg:h-full lg:order-2 lg:flex-1
-                        transition-all duration-500 ease-in-out
+                        transition-all duration-500 ease-in-out will-change-contents
                         ${isScriptExpanded ? 'h-[25%]' : 'h-[65%]'} 
                     `}
                 >
-                    {/* Media Content */}
                     <div className="w-full h-full relative flex items-center justify-center overflow-hidden bg-black" onClick={() => setIsScriptExpanded(false)}>
-                        {/* Images with Zoom Effect */}
                         {uniqueImages.length > 0 ? (
                            uniqueImages.map((img, idx) => (
                              <img 
                                 key={idx}
                                 src={img} 
+                                // Performance: Eager load active image, lazy load others
+                                loading={idx === activeImageIndex ? "eager" : "lazy"}
+                                // Performance: High priority for active image
+                                fetchPriority={idx === activeImageIndex ? "high" : "auto"}
                                 className={`
                                     absolute inset-0 w-full h-full object-contain bg-black/50 backdrop-blur-xl 
                                     transition-all duration-1000 ease-in-out
@@ -515,15 +522,14 @@ const App: React.FC = () => {
                             />
                         )}
 
-                        {/* Background for "Video" feel */}
                         <div 
                             className="absolute inset-0 bg-cover bg-center blur-md opacity-30 -z-10 transition-all duration-1000"
                             style={{ backgroundImage: `url(${uniqueImages[activeImageIndex] || uniqueImages[0] || ''})` }}
                         />
 
-                        {/* PLAY/PAUSE OVERLAY (Hidden if Expanded on Mobile to allow viewing image clearly) */}
-                        <div className={`absolute inset-0 flex items-center justify-center bg-black/20 z-20 transition-opacity duration-300 ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'} ${isScriptExpanded ? 'opacity-0' : ''}`}>
-                             <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white border border-white/20 shadow-xl" onClick={togglePlay}>
+                        {/* Play Overlay */}
+                        <div className={`absolute inset-0 flex items-center justify-center bg-black/20 z-20 transition-opacity duration-300 ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'} ${isScriptExpanded ? 'opacity-0 pointer-events-none' : ''}`}>
+                             <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white border border-white/20 shadow-xl" onClick={(e) => { e.stopPropagation(); togglePlay(); }}>
                                 {isPlaying ? (
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                                 ) : (
@@ -532,7 +538,7 @@ const App: React.FC = () => {
                              </div>
                         </div>
 
-                         {/* PROGRESS BAR (Integrated) */}
+                         {/* Progress Bar */}
                          <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/30 cursor-pointer z-30" onClick={(e) => e.stopPropagation()}>
                                 <div className="h-full bg-gold-500" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
                                 <input 
@@ -547,10 +553,7 @@ const App: React.FC = () => {
                     </div>
                 </div>
 
-                {/* 2. SCRIPT/CONTENT CONTAINER (Bottom Sheet on Mobile, Left on Desktop) 
-                    - Mobile: Slides up/down. Rounded Top. Shadow.
-                    - Desktop: Static left column.
-                */}
+                {/* 2. SCRIPT/CONTENT CONTAINER */}
                 <div 
                     className={`
                         w-full lg:w-1/2 lg:h-full lg:order-1 lg:static
@@ -558,24 +561,44 @@ const App: React.FC = () => {
                         bg-egypt-dark lg:bg-transparent
                         rounded-t-3xl lg:rounded-none
                         shadow-[0_-5px_20px_rgba(0,0,0,0.5)] lg:shadow-none
-                        transition-all duration-500 ease-in-out
+                        transition-all duration-500 ease-in-out will-change-transform
                         ${isScriptExpanded ? 'h-[75%]' : 'h-[35%]'}
                     `}
                 >
-                    {/* HANDLE (Mobile Only) - Tap to Toggle */}
-                    <div className="w-full flex justify-center pt-3 pb-1 lg:hidden cursor-pointer" onClick={toggleLayout}>
+                    {/* HANDLE (Touch Gestures) */}
+                    <div 
+                        className="w-full flex justify-center pt-3 pb-1 lg:hidden cursor-grab active:cursor-grabbing" 
+                        onClick={toggleLayout}
+                        onTouchStart={onTouchStart}
+                        onTouchEnd={onTouchEnd}
+                    >
                         <div className="w-12 h-1.5 bg-gray-600 rounded-full" />
                     </div>
 
-                    {/* HEADER / CONTROLS (Sticky Top of Sheet) */}
+                    {/* HEADER / CONTROLS */}
                     <div className="px-6 py-2 border-b border-white/10 flex items-center justify-between shrink-0 bg-egypt-dark/95 backdrop-blur-sm lg:bg-transparent lg:border-none lg:pt-12 lg:px-12">
+                         <button 
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setCurrentTrack(null);
+                                setIsPlaying(false);
+                                setIsScriptExpanded(false);
+                            }}
+                            className="lg:hidden mr-3 p-2 -ml-2 text-gray-300 hover:text-white rounded-full hover:bg-white/10"
+                            aria-label={t.back}
+                         >
+                            <svg xmlns="http://www.w3.org/2000/svg" className={`h-6 w-6 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                            </svg>
+                         </button>
+
                          <div className="flex-1 min-w-0 pr-4">
                              <div className="text-gold-500 text-[10px] font-bold uppercase tracking-wider mb-1 truncate">{currentTrack.category}</div>
                              <h1 className="text-white font-bold text-lg lg:text-4xl leading-tight truncate lg:whitespace-normal">{currentTrack.title}</h1>
                              <div className="text-gray-400 text-xs mt-1 font-mono lg:hidden">{formatTime(currentTime)} / {formatTime(duration)}</div>
                          </div>
                          
-                         {/* Controls (Mobile Compact) */}
+                         {/* Mobile Controls */}
                          <div className="flex items-center gap-3 lg:hidden">
                             <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30">
                                 <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
@@ -589,7 +612,7 @@ const App: React.FC = () => {
                          </div>
                     </div>
 
-                    {/* DESKTOP CONTROLS (Visible only on Desktop) */}
+                    {/* Desktop Controls */}
                     <div className="hidden lg:flex px-12 py-6 items-center gap-6 border-b border-white/10">
                          <button onClick={togglePlay} className="w-16 h-16 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg hover:scale-105 transition-transform">
                              {isPlaying ? <svg className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg> : <svg className="h-8 w-8 ml-1" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>}
@@ -610,14 +633,14 @@ const App: React.FC = () => {
                          </div>
                     </div>
 
-                    {/* SCRIPT CONTENT (Scrollable Area) */}
+                    {/* SCRIPT CONTENT */}
                     <div 
                         ref={scriptContainerRef}
                         onScroll={handleScriptScroll}
-                        className="flex-1 overflow-y-auto custom-scrollbar p-6 lg:px-12 pb-20"
+                        className="flex-1 overflow-y-auto custom-scrollbar p-6 lg:px-12 pb-20 scroll-smooth"
                     >
                          <div className="prose prose-invert prose-lg max-w-none text-gray-200 leading-relaxed">
-                            {/* AI SCRIPT DISPLAY */}
+                            {/* AI SCRIPT */}
                             {isGeneratingScript ? (
                                 <div className="flex items-center gap-3 text-gold-300 animate-pulse mt-4 p-5 bg-gold-900/20 rounded-xl border border-gold-500/20">
                                     <span className="text-2xl">✨</span>
