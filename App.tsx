@@ -128,7 +128,10 @@ const App: React.FC = () => {
       const values = Object.values(allowedTours) as AudioSection[][];
       values.forEach(sections => {
           sections.forEach(section => {
-              tracks.push(...section.tracks);
+              // Avoid spread operator on unknown/generic types
+              if (section.tracks && Array.isArray(section.tracks)) {
+                  section.tracks.forEach(track => tracks.push(track));
+              }
           });
       });
       return tracks;
@@ -192,7 +195,9 @@ const App: React.FC = () => {
 
   // Reset visual styles when script is collapsed
   useEffect(() => {
-      if (!isScriptExpanded && mediaContainerRef.current) {
+      // Only perform animation reset on mobile where expand/collapse is relevant
+      const isMobile = window.innerWidth < 1024;
+      if (isMobile && !isScriptExpanded && mediaContainerRef.current) {
           mediaContainerRef.current.style.transition = 'all 0.5s cubic-bezier(0.32, 0.72, 0, 1)';
           mediaContainerRef.current.style.transform = 'none';
           mediaContainerRef.current.style.opacity = '1';
@@ -572,6 +577,7 @@ const App: React.FC = () => {
                         shadow-[0_-10px_40px_rgba(0,0,0,0.8)] lg:shadow-none
                         will-change-transform transform transition-transform duration-500 cubic-bezier(0.32, 0.72, 0, 1)
                         flex flex-col
+                        lg:static lg:transform-none lg:translate-y-0
                         ${isScriptExpanded 
                             ? 'translate-y-0' 
                             : 'translate-y-[calc(100%-140px)]' // Only show top 140px (Header + Read More Button)
