@@ -309,6 +309,31 @@ const App: React.FC = () => {
   const handlePlayNext = () => nextTrack && setCurrentTrack(nextTrack);
   const handlePlayPrev = () => prevTrack && setCurrentTrack(prevTrack);
   
+  // Previous Section Logic
+  const prevSectionFirstTrack = useMemo(() => {
+    if (!currentTrack || Object.keys(allowedTours).length === 0) return null;
+    
+    const allSections: AudioSection[] = [];
+    Object.values(allowedTours).forEach(sections => allSections.push(...sections));
+    
+    const currentSectionIndex = allSections.findIndex(section => 
+        section.tracks.some(t => t.id === currentTrack.id)
+    );
+    
+    if (currentSectionIndex > 0) {
+        const prevSection = allSections[currentSectionIndex - 1];
+        return prevSection.tracks.length > 0 ? prevSection.tracks[0] : null;
+    }
+    
+    return null;
+  }, [currentTrack, allowedTours]);
+
+  const handlePlayPrevSection = () => {
+     if (prevSectionFirstTrack) {
+         setCurrentTrack(prevSectionFirstTrack);
+     }
+  };
+  
   const handleResume = () => {
     if (savedState) {
       const track = allTracks.find(t => t.id === savedState.trackId);
@@ -433,7 +458,7 @@ const App: React.FC = () => {
             {Object.keys(allowedTours).length === 0 ? (
                 <div className="text-center text-gray-500 mt-10">No tours available.</div>
             ) : (
-                Object.entries(allowedTours).map(([tourName, sections]) => (
+                (Object.entries(allowedTours) as [string, AudioSection[]][]).map(([tourName, sections]) => (
                     <div key={tourName} className="animate-fadeIn">
                         <h2 className="text-gold-500/80 font-bold text-lg mb-3 px-2 border-b border-gold-500/20 pb-1">{tourName}</h2>
                         <div className="space-y-4">
@@ -608,6 +633,20 @@ const App: React.FC = () => {
                          </div>
                          
                          <div className="flex items-center gap-3 shrink-0 ml-auto">
+                             {/* Previous Section Button */}
+                             {prevSectionFirstTrack && (
+                                 <button 
+                                    onClick={(e) => { e.stopPropagation(); handlePlayPrevSection(); }}
+                                    className="w-10 h-10 rounded-full flex items-center justify-center bg-gray-800 text-gray-300 border border-gray-600 hover:bg-gray-700 hover:text-white transition-all shrink-0 active:scale-95"
+                                    aria-label="Previous Section"
+                                    title="Go to previous section"
+                                 >
+                                     <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                                     </svg>
+                                 </button>
+                             )}
+
                              {/* Play Button */}
                              <button 
                                 onClick={(e) => { e.stopPropagation(); togglePlay(); }} 
