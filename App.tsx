@@ -563,10 +563,23 @@ const App: React.FC = () => {
 
                     {/* HEADER / CONTROLS */}
                     <div 
-                        className="px-6 pb-4 lg:pt-8 lg:px-8 flex items-center justify-between shrink-0"
+                        className="px-6 pb-4 lg:pt-8 lg:px-8 flex items-center gap-4 shrink-0"
                         onClick={!isScriptExpanded ? toggleLayout : undefined} // Tap header to expand
                     >
-                         <div className="flex-1 min-w-0 pr-4">
+                         {/* Back/Collapse Button - Only visible when expanded on mobile */}
+                         {isScriptExpanded && (
+                            <button 
+                                onClick={(e) => { e.stopPropagation(); setIsScriptExpanded(false); }}
+                                className="lg:hidden p-2 -ml-2 rounded-full text-gray-300 hover:text-white hover:bg-white/10 transition-colors"
+                                aria-label="Collapse"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                         )}
+
+                         <div className="flex-1 min-w-0">
                              <div className="text-gold-500 text-[10px] font-bold uppercase tracking-wider mb-1 truncate">{currentTrack.category}</div>
                              <h1 className="text-white font-bold text-xl lg:text-3xl leading-tight truncate lg:whitespace-normal">{currentTrack.title}</h1>
                              
@@ -581,7 +594,7 @@ const App: React.FC = () => {
                              </div>
                          </div>
                          
-                         <div className="flex items-center gap-3">
+                         <div className="flex items-center gap-3 shrink-0 ml-auto">
                              {/* Play Button */}
                              <button 
                                 onClick={(e) => { e.stopPropagation(); togglePlay(); }} 

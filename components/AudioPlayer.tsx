@@ -147,7 +147,7 @@ export const AudioPlayer: React.FC<Props> = ({ currentTrack, lang, onNext, onPre
               className="bg-black/40 p-2 rounded-full text-white hover:bg-black/60 backdrop-blur-md"
             >
                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                </svg>
             </button>
             <span className="text-gold-400 font-bold uppercase text-xs tracking-widest bg-black/50 px-3 py-1 rounded-full backdrop-blur-md">
