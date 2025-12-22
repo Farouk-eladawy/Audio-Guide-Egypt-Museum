@@ -787,6 +787,12 @@ const App: React.FC = () => {
                          </div>
                     </div>
 
+                    {/* DESKTOP EXTRA CONTROLS */}
+                    <div className="hidden lg:flex px-8 pb-6 items-center justify-center gap-8 border-b border-white/10 shrink-0">
+                        <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
+                        <button onClick={handlePlayNext} disabled={!nextTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
+                    </div>
+
                     {/* SCRIPT TEXT AREA */}
                     <div 
                         ref={scriptContainerRef}
@@ -807,7 +813,7 @@ const App: React.FC = () => {
                                     <p className="whitespace-pre-line leading-relaxed text-lg">{aiScript}</p>
                                     <div className="flex items-center gap-2 mt-8 text-xs text-gray-500 pt-4 border-t border-white/10">
                                         <span className="text-gold-500">✦</span>
-                                        <span>Powered by Gemini AI</span>
+                                        <span>Powered by FTS Travels</span>
                                     </div>
                                 </div>
                             ) : (
