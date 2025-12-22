@@ -5,7 +5,6 @@ import { TRANSLATIONS } from './constants';
 import { fetchAudioContent } from './services/contentService';
 import { translateToursData } from './services/translationService';
 import { verifyTicket } from './services/authService';
-// AIAssistant removed as requested
 import { generateArtifactScript } from './services/aiService';
 
 const App: React.FC = () => {
@@ -369,8 +368,6 @@ const App: React.FC = () => {
           onEnded={() => { if (nextTrack) handlePlayNext(); else setIsPlaying(false); }} 
       />
 
-      {/* AIAssistant removed per request */}
-
       {/* --- SIDEBAR NAVIGATION --- */}
       <aside 
           className={`
@@ -483,12 +480,12 @@ const App: React.FC = () => {
         ) : (
             <div className="flex flex-col lg:flex-row h-full w-full relative z-30 animate-fadeIn bg-black">
                 
-                {/* 1. MEDIA CONTAINER (Image) */}
+                {/* 1. MEDIA CONTAINER (Image) - LEFT ON DESKTOP */}
                 <div 
                     className={`
-                        relative w-full lg:flex-1 lg:order-1
+                        relative w-full lg:flex-1 lg:order-1 lg:h-full lg:w-auto
                         transition-all duration-500 ease-in-out will-change-contents
-                        ${isScriptExpanded ? 'h-[25%] lg:h-full' : 'h-[65%] lg:h-full'} 
+                        ${isScriptExpanded ? 'h-[25%]' : 'h-[65%]'} 
                     `}
                 >
                     <div className="w-full h-full relative flex items-center justify-center overflow-hidden bg-black" onClick={() => setIsScriptExpanded(false)}>
@@ -538,7 +535,7 @@ const App: React.FC = () => {
                              </div>
                         </div>
 
-                         {/* Progress Bar (Mobile) */}
+                         {/* Progress Bar (Mobile Only) */}
                          <div className="lg:hidden absolute bottom-0 left-0 right-0 h-1 bg-white/30 cursor-pointer z-30" onClick={(e) => e.stopPropagation()}>
                                 <div className="h-full bg-gold-500" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
                                 <input 
@@ -553,16 +550,16 @@ const App: React.FC = () => {
                     </div>
                 </div>
 
-                {/* 2. SCRIPT/CONTENT CONTAINER */}
+                {/* 2. SCRIPT/CONTENT CONTAINER - RIGHT ON DESKTOP */}
                 <div 
                     className={`
-                        w-full lg:w-[450px] lg:h-full lg:order-2 lg:static lg:border-l lg:border-white/10
+                        w-full lg:w-[450px] lg:h-full lg:order-2 lg:static lg:border-l lg:border-white/10 lg:flex lg:flex-col lg:bg-egypt-dark
                         absolute bottom-0 z-40 flex flex-col
-                        bg-egypt-dark lg:bg-transparent
+                        bg-egypt-dark
                         rounded-t-3xl lg:rounded-none
                         shadow-[0_-5px_20px_rgba(0,0,0,0.5)] lg:shadow-none
                         transition-all duration-500 ease-in-out will-change-transform
-                        ${isScriptExpanded ? 'h-[75%] lg:h-full' : 'h-[35%] lg:h-full'}
+                        ${isScriptExpanded ? 'h-[75%]' : 'h-[35%]'}
                     `}
                 >
                     {/* HANDLE (Touch Gestures - Mobile Only) */}
@@ -612,8 +609,8 @@ const App: React.FC = () => {
                          </div>
                     </div>
 
-                    {/* Desktop Controls */}
-                    <div className="hidden lg:flex px-8 py-6 items-center gap-6 border-b border-white/10 bg-egypt-dark">
+                    {/* Desktop Controls (Always visible on desktop) */}
+                    <div className="hidden lg:flex px-8 py-6 items-center gap-6 border-b border-white/10 bg-egypt-dark/50">
                          <button onClick={togglePlay} className="w-14 h-14 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg hover:scale-105 transition-transform">
                              {isPlaying ? <svg className="h-7 w-7" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg> : <svg className="h-7 w-7 ml-1" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>}
                          </button>
