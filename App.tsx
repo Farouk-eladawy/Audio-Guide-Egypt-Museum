@@ -212,6 +212,18 @@ const App: React.FC = () => {
           }, 500);
       }
   }, [isScriptExpanded]);
+  
+  // Ensure Desktop styles are reset on resize
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 1024 && mediaContainerRef.current) {
+        mediaContainerRef.current.style.transform = 'none';
+        mediaContainerRef.current.style.opacity = '1';
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
 
   // --- RESUME & AUTOPLAY ---
@@ -357,6 +369,9 @@ const App: React.FC = () => {
   // --- INTERACTION LOGIC ---
   
   const handleScriptScroll = (e: React.UIEvent<HTMLDivElement>) => {
+      // Disable background animation on Desktop/Wide screens
+      if (window.innerWidth >= 1024) return;
+
       const scrollTop = e.currentTarget.scrollTop;
       
       // Animate background image based on scroll
