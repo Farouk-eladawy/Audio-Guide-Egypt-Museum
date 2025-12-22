@@ -549,7 +549,7 @@ const App: React.FC = () => {
                         flex flex-col
                         ${isScriptExpanded 
                             ? 'translate-y-0' 
-                            : 'translate-y-[calc(100%-110px)]' // Only show top 110px (Header)
+                            : 'translate-y-[calc(100%-140px)]' // Only show top 140px (Header + Read More Button)
                         }
                     `}
                 >
@@ -592,6 +592,19 @@ const App: React.FC = () => {
                                 </div>
                                 <span className="text-xs text-gray-400 font-mono w-8 text-right">{formatTime(duration)}</span>
                              </div>
+
+                             {/* Read Full Script Button (Mobile Collapsed View) */}
+                             {!isScriptExpanded && (
+                                <button 
+                                    onClick={(e) => { e.stopPropagation(); setIsScriptExpanded(true); }}
+                                    className="mt-3 flex items-center gap-2 text-xs font-bold text-gold-500 bg-gold-500/10 px-3 py-1.5 rounded-full hover:bg-gold-500/20 transition-colors lg:hidden w-fit"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+                                    </svg>
+                                    {t.readMore || 'Read Script'}
+                                </button>
+                             )}
                          </div>
                          
                          <div className="flex items-center gap-3 shrink-0 ml-auto">
