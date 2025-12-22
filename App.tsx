@@ -371,10 +371,11 @@ const App: React.FC = () => {
       {/* --- SIDEBAR NAVIGATION --- */}
       <aside 
           className={`
-            absolute inset-0 z-50 w-full lg:static lg:z-auto lg:w-[350px] lg:shrink-0
+            fixed inset-0 z-50 w-full 
+            lg:static lg:z-auto lg:w-[350px] lg:min-w-[350px] lg:shrink-0 lg:translate-x-0
             bg-egypt-panel/95 border-r border-gray-700/50 flex flex-col h-full 
             transition-transform duration-300 ease-in-out will-change-transform
-            ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%] lg:translate-x-0' : 'translate-x-0'}
+            ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%]' : 'translate-x-0'}
           `}
       >
          <div className="p-6 border-b border-gray-700/50 bg-black/20">
