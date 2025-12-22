@@ -372,7 +372,7 @@ const App: React.FC = () => {
       <aside 
           className={`
             fixed inset-0 z-50 w-full 
-            lg:static lg:z-auto lg:w-[350px] lg:min-w-[350px] lg:shrink-0 lg:translate-x-0
+            lg:static lg:z-30 lg:w-[350px] lg:min-w-[350px] lg:shrink-0 lg:transform-none
             bg-egypt-panel/95 border-r border-gray-700/50 flex flex-col h-full 
             transition-transform duration-300 ease-in-out will-change-transform
             ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%]' : 'translate-x-0'}
