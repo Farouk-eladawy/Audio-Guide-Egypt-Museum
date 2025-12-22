@@ -6,6 +6,7 @@ import { fetchAudioContent } from './services/contentService';
 import { translateToursData } from './services/translationService';
 import { verifyTicket } from './services/authService';
 import { generateArtifactScript } from './services/aiService';
+import { Login } from './components/Login';
 
 const App: React.FC = () => {
   // --- STATE ---
@@ -54,27 +55,41 @@ const App: React.FC = () => {
   useEffect(() => {
     const initAuth = async () => {
         const params = new URLSearchParams(window.location.search);
-        const ticketIdFromUrl = params.get('ticketId');
+        let ticketId = params.get('ticketId');
 
-        if (!ticketIdFromUrl) {
+        // PWA / App Mode: If no URL param, check LocalStorage
+        if (!ticketId) {
+            ticketId = localStorage.getItem('egypt_guide_ticket_id');
+        }
+
+        if (!ticketId) {
             setAuthStatus('no_ticket');
-            setAuthMessage(language === LanguageCode.AR ? 'رابط غير صالح' : 'Invalid Link');
+            // Don't set error message here, we want to show the clean Login screen
             setIsContentLoading(false);
             return;
         }
 
         try {
-            const response = await verifyTicket(ticketIdFromUrl);
+            const response = await verifyTicket(ticketId);
             if (response.success && response.ticket) {
                 setTicket(response.ticket);
                 if (response.ticket.language && Object.values(LanguageCode).includes(response.ticket.language as LanguageCode)) {
                     setLanguage(response.ticket.language as LanguageCode);
                 }
+                
+                // Save verified ticket for future app launches
+                localStorage.setItem('egypt_guide_ticket_id', response.ticket.ticketId);
                 setAuthStatus('valid');
             } else {
-                setAuthStatus('invalid');
+                // If stored ticket is invalid/expired, clear it so user sees Login screen next time
+                if (!params.get('ticketId')) {
+                    localStorage.removeItem('egypt_guide_ticket_id');
+                    setAuthStatus('no_ticket'); // Show login screen
+                } else {
+                    setAuthStatus('invalid'); // Show error for invalid URL link
+                    setAuthMessage(response.message || 'Access Denied');
+                }
                 setIsContentLoading(false);
-                setAuthMessage(response.message || 'Access Denied');
             }
         } catch (err) {
             setAuthStatus('invalid');
@@ -84,6 +99,20 @@ const App: React.FC = () => {
     };
     initAuth();
   }, []);
+
+  // Handler for successful login via the Login Component
+  const handleLoginSuccess = (newTicket: TicketData, selectedLang: LanguageCode) => {
+      setTicket(newTicket);
+      setLanguage(selectedLang);
+      setAuthStatus('valid');
+      
+      // Persist login
+      localStorage.setItem('egypt_guide_ticket_id', newTicket.ticketId);
+      
+      // Update URL cleanly without reload (optional, improves shareability)
+      const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?ticketId=' + newTicket.ticketId;
+      window.history.pushState({path: newUrl}, '', newUrl);
+  };
 
   // --- FETCH & TRANSLATE CONTENT ---
   useEffect(() => {
@@ -433,8 +462,20 @@ const App: React.FC = () => {
     );
   }
 
-  if (authStatus !== 'valid') {
-     return <div className="text-center text-white mt-20">{authMessage}</div>;
+  // --- LOGIN SCREEN RENDER ---
+  // If no ticket is found or ticket is invalid (and we're not waiting for verification), show the Login component
+  if (authStatus === 'no_ticket' || authStatus === 'invalid') {
+      return (
+          <>
+            <Login onLoginSuccess={handleLoginSuccess} />
+            {/* Show error toast if specifically invalid link */}
+            {authStatus === 'invalid' && authMessage && (
+                <div className="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-red-900/90 text-white px-6 py-3 rounded-full border border-red-500 shadow-xl z-[60] animate-bounce">
+                    {authMessage}
+                </div>
+            )}
+          </>
+      );
   }
 
   return (
@@ -744,12 +785,6 @@ const App: React.FC = () => {
                                  )}
                              </div>
                          </div>
-                    </div>
-
-                    {/* DESKTOP EXTRA CONTROLS */}
-                    <div className="hidden lg:flex px-8 pb-6 items-center justify-center gap-8 border-b border-white/10 shrink-0">
-                        <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
-                        <button onClick={handlePlayNext} disabled={!nextTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
                     </div>
 
                     {/* SCRIPT TEXT AREA */}
