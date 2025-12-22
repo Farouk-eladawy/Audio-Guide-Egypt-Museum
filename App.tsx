@@ -297,18 +297,12 @@ const App: React.FC = () => {
     }
   };
 
-  // --- INTERACTION LOGIC (Improved Swipe & Scroll) ---
+  // --- INTERACTION LOGIC (Optimized GPU Swipe) ---
   
   // 1. Scroll within content
   const handleScriptScroll = (e: React.UIEvent<HTMLDivElement>) => {
-      const scrollTop = e.currentTarget.scrollTop;
-      
-      // Only check for reverse scroll (collapse) here. 
-      // Expansion is handled by swipe to prevent jittery "scroll down vs expand" conflict.
-      if (scrollTop === 0 && isScriptExpanded) {
-          // We don't auto-collapse immediately on 0 to avoid bouncing.
-          // The user can swipe down the handle to collapse.
-      }
+      // Logic removed to prevent conflict with swipe gestures.
+      // Scrolling is native and smooth by default.
   };
 
   // 2. Gesture Handling for the "Handle" area
@@ -481,91 +475,82 @@ const App: React.FC = () => {
         ) : (
             <div className="flex flex-col lg:flex-row h-full w-full relative z-30 animate-fadeIn bg-black">
                 
-                {/* 1. MEDIA CONTAINER (Image) - LEFT ON DESKTOP */}
+                {/* 1. MEDIA CONTAINER (Image) */}
+                {/* Mobile: Full Screen fixed | Desktop: Relative Flex */}
                 <div 
                     className={`
-                        relative w-full lg:flex-1 lg:order-1 lg:h-full lg:w-auto
-                        transition-all duration-500 ease-in-out will-change-contents
-                        ${isScriptExpanded ? 'h-[25%]' : 'h-[65%]'} 
+                        w-full h-full bg-black flex items-center justify-center overflow-hidden
+                        fixed inset-0 z-0 lg:relative lg:flex-1 lg:z-auto
                     `}
                 >
-                    <div className="w-full h-full relative flex items-center justify-center overflow-hidden bg-black" onClick={() => setIsScriptExpanded(false)}>
-                        {uniqueImages.length > 0 ? (
-                           uniqueImages.map((img, idx) => (
-                             <img 
-                                key={idx}
-                                src={img} 
-                                // Performance: Eager load active image, lazy load others
-                                loading={idx === activeImageIndex ? "eager" : "lazy"}
-                                // Performance: High priority for active image
-                                fetchPriority={idx === activeImageIndex ? "high" : "auto"}
-                                className={`
-                                    absolute inset-0 w-full h-full object-contain bg-black/50 backdrop-blur-xl 
-                                    transition-all duration-1000 ease-in-out
-                                    ${idx === activeImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'}
-                                    ${isScriptExpanded ? 'scale-110 lg:scale-100' : 'scale-100'} 
-                                `}
-                                alt="Artifact" 
-                             />
-                           ))
-                        ) : (
-                            <img 
-                                src={'https://placehold.co/800x600/1a1a1a/D4AF37/png?text=Audio+Guide'} 
-                                className={`
-                                    w-full h-full object-contain bg-black/50 backdrop-blur-xl 
-                                    transition-all duration-1000 ease-in-out
-                                    ${isScriptExpanded ? 'scale-110 lg:scale-100' : 'scale-100'}
-                                `} 
-                                alt="Artifact" 
-                            />
-                        )}
-
-                        <div 
-                            className="absolute inset-0 bg-cover bg-center blur-md opacity-30 -z-10 transition-all duration-1000"
-                            style={{ backgroundImage: `url(${uniqueImages[activeImageIndex] || uniqueImages[0] || ''})` }}
+                     {uniqueImages.length > 0 ? (
+                        uniqueImages.map((img, idx) => (
+                        <img 
+                            key={idx}
+                            src={img} 
+                            loading={idx === activeImageIndex ? "eager" : "lazy"}
+                            className={`
+                                absolute inset-0 w-full h-full object-contain 
+                                transition-opacity duration-700 ease-in-out
+                                ${idx === activeImageIndex ? 'opacity-100' : 'opacity-0'}
+                            `}
+                            alt="Artifact" 
                         />
+                        ))
+                    ) : (
+                        <img 
+                            src={'https://placehold.co/800x600/1a1a1a/D4AF37/png?text=Audio+Guide'} 
+                            className="w-full h-full object-contain"
+                            alt="Artifact" 
+                        />
+                    )}
 
-                        {/* Play Overlay */}
-                        <div className={`absolute inset-0 flex items-center justify-center bg-black/20 z-20 transition-opacity duration-300 ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'} ${isScriptExpanded ? 'opacity-0 pointer-events-none' : ''}`}>
-                             <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white border border-white/20 shadow-xl cursor-pointer" onClick={(e) => { e.stopPropagation(); togglePlay(); }}>
-                                {isPlaying ? (
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
-                                ) : (
-                                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'mr-1' : 'ml-1'}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
-                                )}
-                             </div>
-                        </div>
+                    {/* Simple Gradient Overlay - Replaces expensive blur */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80 pointer-events-none" />
 
-                         {/* Progress Bar (Mobile Only) */}
-                         <div className="lg:hidden absolute bottom-0 left-0 right-0 h-1 bg-white/30 cursor-pointer z-30" onClick={(e) => e.stopPropagation()}>
-                                <div className="h-full bg-gold-500" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
-                                <input 
-                                    type="range" 
-                                    min={0} 
-                                    max={duration || 100} 
-                                    value={currentTime} 
-                                    onChange={handleSeek} 
-                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer transform scale-y-[4]" 
-                                />
-                         </div>
+                    {/* Play Overlay */}
+                    <div className={`absolute inset-0 flex items-center justify-center bg-black/20 z-10 transition-opacity duration-300 ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'} ${isScriptExpanded ? 'opacity-0 pointer-events-none' : ''}`}>
+                            <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-none flex items-center justify-center text-white border border-white/20 shadow-xl cursor-pointer" onClick={(e) => { e.stopPropagation(); togglePlay(); }}>
+                            {isPlaying ? (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                            ) : (
+                                <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'mr-1' : 'ml-1'}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
+                            )}
+                            </div>
+                    </div>
+
+                    {/* Progress Bar (Mobile Only - Fixed at bottom of screen, behind sheet) */}
+                    <div className="lg:hidden absolute bottom-[120px] left-4 right-4 h-1 bg-white/30 cursor-pointer z-10" onClick={(e) => e.stopPropagation()}>
+                        <div className="h-full bg-gold-500" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
+                        <input 
+                            type="range" 
+                            min={0} 
+                            max={duration || 100} 
+                            value={currentTime} 
+                            onChange={handleSeek} 
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer transform scale-y-[4]" 
+                        />
                     </div>
                 </div>
 
-                {/* 2. SCRIPT/CONTENT CONTAINER - RIGHT ON DESKTOP */}
+                {/* 2. SCRIPT/CONTENT CONTAINER - PERFORMANCE OPTIMIZED */}
                 <div 
                     className={`
-                        w-full lg:w-[450px] lg:h-full lg:order-2 lg:static lg:border-l lg:border-white/10 lg:flex lg:flex-col lg:bg-egypt-dark
-                        absolute bottom-0 z-40 flex flex-col
-                        bg-egypt-dark
-                        rounded-t-3xl lg:rounded-none
-                        shadow-[0_-5px_20px_rgba(0,0,0,0.5)] lg:shadow-none
-                        transition-all duration-500 ease-in-out will-change-transform
-                        ${isScriptExpanded ? 'h-[75%]' : 'h-[35%]'}
+                        fixed bottom-0 left-0 right-0 z-40
+                        w-full h-[75vh] bg-egypt-dark rounded-t-3xl shadow-[0_-5px_30px_rgba(0,0,0,0.8)]
+                        will-change-transform transform transition-transform duration-500 cubic-bezier(0.32, 0.72, 0, 1)
+                        
+                        lg:static lg:h-full lg:w-[450px] lg:transform-none lg:rounded-none lg:shadow-none lg:flex lg:flex-col lg:border-l lg:border-white/10
+                        
+                        ${isScriptExpanded 
+                            ? 'translate-y-0' 
+                            : 'translate-y-[calc(100%-120px)]' // Show 120px header
+                        }
                     `}
                 >
                     {/* HANDLE (Touch Gestures - Mobile Only) */}
                     <div 
-                        className="w-full flex justify-center pt-3 pb-1 lg:hidden cursor-grab active:cursor-grabbing" 
+                        className="w-full flex justify-center pt-3 pb-1 lg:hidden cursor-grab active:cursor-grabbing touch-none" 
                         onClick={toggleLayout}
                         onTouchStart={onTouchStart}
                         onTouchEnd={onTouchEnd}
@@ -574,7 +559,7 @@ const App: React.FC = () => {
                     </div>
 
                     {/* HEADER / CONTROLS */}
-                    <div className="px-6 py-2 border-b border-white/10 flex items-center justify-between shrink-0 bg-egypt-dark/95 backdrop-blur-sm lg:bg-transparent lg:border-none lg:pt-8 lg:px-8">
+                    <div className="px-6 py-2 border-b border-white/10 flex items-center justify-between shrink-0 bg-egypt-dark/95 lg:bg-transparent lg:border-none lg:pt-8 lg:px-8">
                          <button 
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -645,7 +630,7 @@ const App: React.FC = () => {
                                     <span className="font-medium">{language === LanguageCode.AR ? 'جاري تحضير النص الصوتي...' : 'Preparing audio script...'}</span>
                                 </div>
                             ) : aiScript ? (
-                                <div className="mt-2 bg-black/20 backdrop-blur-sm p-6 rounded-2xl border border-white/5">
+                                <div className="mt-2 bg-black/20 backdrop-blur-none p-6 rounded-2xl border border-white/5">
                                     <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-4">
                                         <h3 className="text-gold-400 font-bold uppercase text-sm tracking-wider">
                                             {t.script}
