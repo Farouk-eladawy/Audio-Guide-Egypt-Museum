@@ -27,6 +27,9 @@ const App: React.FC = () => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  
+  // View State (Mobile)
+  const [isPlayerVisible, setIsPlayerVisible] = useState(false);
 
   // Layout State (Mobile Reading Mode)
   const [isScriptExpanded, setIsScriptExpanded] = useState(false);
@@ -345,6 +348,7 @@ const App: React.FC = () => {
       if (track) {
         setIsResuming(true);
         setCurrentTrack(track);
+        setIsPlayerVisible(true);
       }
       setShowResumeModal(false);
     }
@@ -433,7 +437,7 @@ const App: React.FC = () => {
             lg:static lg:z-30 lg:w-[350px] lg:min-w-[350px] lg:shrink-0 lg:transform-none
             bg-egypt-panel/95 border-r border-gray-700/50 flex flex-col h-full 
             transition-transform duration-300 ease-in-out will-change-transform
-            ${currentTrack ? 'translate-x-[-100%] rtl:translate-x-[100%]' : 'translate-x-0'}
+            ${isPlayerVisible ? 'translate-x-[-100%] rtl:translate-x-[100%]' : 'translate-x-0'}
           `}
       >
          <div className="p-6 border-b border-gray-700/50 bg-black/20">
@@ -459,7 +463,7 @@ const App: React.FC = () => {
          )}
          
          {/* Track List */}
-         <div className="flex-1 overflow-y-auto p-4 space-y-6 no-scrollbar">
+         <div className="flex-1 overflow-y-auto p-4 space-y-6 no-scrollbar pb-28 lg:pb-4">
             {Object.keys(allowedTours).length === 0 ? (
                 <div className="text-center text-gray-500 mt-10">No tours available.</div>
             ) : (
@@ -474,7 +478,11 @@ const App: React.FC = () => {
                                         {section.tracks.map(track => (
                                             <button 
                                                 key={track.id}
-                                                onClick={() => { setIsResuming(false); setCurrentTrack(track); }}
+                                                onClick={() => { 
+                                                    setIsResuming(false); 
+                                                    setCurrentTrack(track); 
+                                                    setIsPlayerVisible(true);
+                                                }}
                                                 className={`
                                                     w-full text-left p-3 rounded-lg flex items-center gap-3 transition-all
                                                     ${currentTrack?.id === track.id 
@@ -496,18 +504,54 @@ const App: React.FC = () => {
                 ))
             )}
          </div>
+
+         {/* --- Mini Player (Mobile Sidebar Footer) --- */}
+         {currentTrack && !isPlayerVisible && (
+            <div className="absolute bottom-0 left-0 right-0 p-3 bg-egypt-panel border-t border-gold-500/30 z-50 lg:hidden animate-fadeInUp">
+                <div 
+                    onClick={() => setIsPlayerVisible(true)}
+                    className="flex items-center gap-3 bg-black/40 p-3 rounded-xl border border-white/10 shadow-lg cursor-pointer backdrop-blur-md"
+                >
+                    <div className="relative w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center overflow-hidden border border-gold-500/50">
+                         {currentTrack.images && currentTrack.images.length > 0 ? (
+                             <img src={currentTrack.images[0]} alt="" className="w-full h-full object-cover" />
+                         ) : (
+                             <div className={`w-3 h-3 rounded-full ${isPlaying ? 'bg-green-500 animate-pulse' : 'bg-gold-500'}`} />
+                         )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                         <p className="text-gold-500 text-[10px] font-bold uppercase truncate">{t.nowPlaying}</p>
+                         <p className="text-white text-sm font-bold truncate">{currentTrack.title}</p>
+                    </div>
+                    <button 
+                        onClick={(e) => { e.stopPropagation(); togglePlay(); }}
+                        className="w-8 h-8 rounded-full bg-gold-500 flex items-center justify-center text-black"
+                    >
+                         {isPlaying ? (
+                             <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                         ) : (
+                             <svg className="h-4 w-4 ml-0.5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
+                         )}
+                    </button>
+                    <button className="p-2 text-gray-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 ${isRTL ? 'rotate-90' : '-rotate-90'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+         )}
       </aside>
 
       {/* --- MOBILE CLOSE BUTTON --- */}
-      {currentTrack && (
+      {currentTrack && isPlayerVisible && (
         <button 
            onClick={() => { 
-             setCurrentTrack(null); 
-             setIsPlaying(false);
+             setIsPlayerVisible(false);
              setIsScriptExpanded(false);
            }} 
            className="lg:hidden fixed top-4 left-4 z-[100] bg-black/40 hover:bg-black/80 p-2 rounded-full text-white backdrop-blur-md border border-white/10 shadow-lg"
-           aria-label="Close"
+           aria-label="Minimize Player"
         >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
