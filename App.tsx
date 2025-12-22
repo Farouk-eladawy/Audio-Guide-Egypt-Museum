@@ -193,11 +193,10 @@ const App: React.FC = () => {
   // Reset visual styles when script is collapsed
   useEffect(() => {
       if (!isScriptExpanded && mediaContainerRef.current) {
-          mediaContainerRef.current.style.transition = 'all 0.5s ease-out';
+          mediaContainerRef.current.style.transition = 'all 0.5s cubic-bezier(0.32, 0.72, 0, 1)';
           mediaContainerRef.current.style.transform = 'none';
           mediaContainerRef.current.style.opacity = '1';
           
-          // Remove transition after it completes to allow instant scroll-updates
           setTimeout(() => {
               if (mediaContainerRef.current) {
                   mediaContainerRef.current.style.transition = 'none';
@@ -320,27 +319,19 @@ const App: React.FC = () => {
     }
   };
 
-  // --- INTERACTION LOGIC (Optimized GPU Swipe & Scroll) ---
+  // --- INTERACTION LOGIC ---
   
-  // 1. Scroll within content - Drives the Media Container Animation
   const handleScriptScroll = (e: React.UIEvent<HTMLDivElement>) => {
       const scrollTop = e.currentTarget.scrollTop;
       
-      // We only animate the background if we have a ref to it
+      // Animate background image based on scroll
       if (mediaContainerRef.current) {
-          // Calculate progress (0 to 1) over the first 400px of scroll
-          const maxDistance = 400;
+          const maxDistance = 300;
           const progress = Math.min(scrollTop / maxDistance, 1);
-          
-          // Calculate visual properties
-          // Scale: 1.0 -> 0.9
           const scale = 1 - (progress * 0.1); 
-          // Opacity: 1.0 -> 0.4
-          const opacity = 1 - (progress * 0.6);
-          // TranslateY: 0px -> -50px (Parallax effect moving up)
-          const translateY = -(progress * 50);
+          const opacity = 1 - (progress * 0.7);
+          const translateY = -(progress * 80);
 
-          // Apply strictly via requestAnimationFrame for 60fps performance
           window.requestAnimationFrame(() => {
               if (mediaContainerRef.current) {
                   mediaContainerRef.current.style.transform = `scale(${scale}) translateY(${translateY}px)`;
@@ -350,23 +341,19 @@ const App: React.FC = () => {
       }
   };
 
-  // 2. Gesture Handling for the "Handle" area
   const onTouchStart = (e: React.TouchEvent) => {
       touchStartY.current = e.touches[0].clientY;
   };
 
   const onTouchEnd = (e: React.TouchEvent) => {
       const touchEndY = e.changedTouches[0].clientY;
-      const diff = touchStartY.current - touchEndY; // Positive = Swipe Up, Negative = Swipe Down
+      const diff = touchStartY.current - touchEndY; // Positive = Swipe Up
 
-      // Swipe Up (Expand)
-      if (diff > 50 && !isScriptExpanded) {
+      if (diff > 40 && !isScriptExpanded) {
           setIsScriptExpanded(true);
       }
       
-      // Swipe Down (Collapse)
-      if (diff < -50 && isScriptExpanded) {
-          // Only collapse if we are at the top of the scroll container
+      if (diff < -40 && isScriptExpanded) {
           if (scriptContainerRef.current && scriptContainerRef.current.scrollTop <= 0) {
               setIsScriptExpanded(false);
           }
@@ -375,9 +362,6 @@ const App: React.FC = () => {
 
   const toggleLayout = () => {
       setIsScriptExpanded(!isScriptExpanded);
-      if (isScriptExpanded && scriptContainerRef.current) {
-          scriptContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-      }
   };
 
   // --- RENDER ---
@@ -388,7 +372,6 @@ const App: React.FC = () => {
         <div className="relative z-10 p-8 bg-black/60 backdrop-blur-xl rounded-2xl flex flex-col items-center border border-gold-500/30">
             <div className="w-12 h-12 border-4 border-gold-600 border-t-gold-300 rounded-full animate-spin mb-4"></div>
             <p className="text-gold-400 font-bold">{t.loading}</p>
-            {translationStatus && <p className="text-xs text-gray-400 mt-2">{translationStatus}</p>}
         </div>
       </div>
     );
@@ -407,7 +390,7 @@ const App: React.FC = () => {
           onEnded={() => { if (nextTrack) handlePlayNext(); else setIsPlaying(false); }} 
       />
 
-      {/* --- SIDEBAR NAVIGATION --- */}
+      {/* --- SIDEBAR (Desktop) --- */}
       <aside 
           className={`
             fixed inset-0 z-50 w-full 
@@ -426,13 +409,13 @@ const App: React.FC = () => {
          {showResumeModal && (
             <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn">
                 <div className="bg-egypt-panel p-6 rounded-2xl border border-gold-500/50 w-full max-w-xs text-center shadow-2xl">
-                    <h3 className="text-lg text-white font-bold mb-4">{language === LanguageCode.AR ? 'استكمال الجولة السابقة؟' : 'Resume previous tour?'}</h3>
+                    <h3 className="text-lg text-white font-bold mb-4">{language === LanguageCode.AR ? 'استكمال الجولة؟' : 'Resume tour?'}</h3>
                     <div className="flex flex-col gap-2">
-                      <button onClick={handleResume} className="bg-gold-500 hover:bg-gold-400 text-black py-2 px-4 rounded-lg font-bold transition-colors">
-                          {language === LanguageCode.AR ? 'نعم، استكمال' : 'Yes, Resume'}
+                      <button onClick={handleResume} className="bg-gold-500 hover:bg-gold-400 text-black py-2 px-4 rounded-lg font-bold">
+                          {language === LanguageCode.AR ? 'نعم' : 'Yes'}
                       </button>
                       <button onClick={() => { setShowResumeModal(false); setSavedState(null); }} className="text-gray-400 hover:text-white py-2 text-sm">
-                          {language === LanguageCode.AR ? 'لا، ابدأ من جديد' : 'No, Start Over'}
+                          {language === LanguageCode.AR ? 'لا' : 'No'}
                       </button>
                     </div>
                 </div>
@@ -467,9 +450,6 @@ const App: React.FC = () => {
                                                     {track.order}
                                                 </span>
                                                 <span className="text-sm truncate leading-tight">{track.title}</span>
-                                                {currentTrack?.id === track.id && (
-                                                    <span className="ml-auto text-xs animate-pulse">▶</span>
-                                                )}
                                             </button>
                                         ))}
                                     </div>
@@ -482,7 +462,7 @@ const App: React.FC = () => {
          </div>
       </aside>
 
-      {/* --- MOBILE BACK BUTTON (Floating - Always Accessible) --- */}
+      {/* --- MOBILE CLOSE BUTTON --- */}
       {currentTrack && (
         <button 
            onClick={() => { 
@@ -490,9 +470,8 @@ const App: React.FC = () => {
              setIsPlaying(false);
              setIsScriptExpanded(false);
            }} 
-           className="lg:hidden fixed top-4 left-4 z-[100] bg-black/60 hover:bg-black/80 p-2 rounded-full text-white backdrop-blur-md border border-white/10 shadow-lg transition-transform active:scale-90"
-           dir="ltr"
-           aria-label="Close Player"
+           className="lg:hidden fixed top-4 left-4 z-[100] bg-black/40 hover:bg-black/80 p-2 rounded-full text-white backdrop-blur-md border border-white/10 shadow-lg"
+           aria-label="Close"
         >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -500,33 +479,28 @@ const App: React.FC = () => {
         </button>
       )}
 
-      {/* --- MAIN AREA --- */}
+      {/* --- MAIN PLAYER AREA --- */}
       <main className="flex-1 relative bg-black h-full overflow-hidden flex flex-col">
         {!currentTrack ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center p-10 text-center">
                 <BackgroundSlideshow />
                 <div className="relative z-10 max-w-2xl bg-black/40 backdrop-blur-md p-8 rounded-3xl border border-white/10">
-                    <h2 className={`text-4xl md:text-5xl font-bold text-white mb-6 drop-shadow-lg ${language === LanguageCode.AR ? 'font-cairo' : ''}`}>
-                        {t.welcomeTitle}
-                    </h2>
+                    <h2 className={`text-4xl md:text-5xl font-bold text-white mb-6 ${language === LanguageCode.AR ? 'font-cairo' : ''}`}>{t.welcomeTitle}</h2>
                     <p className="text-xl text-gold-200 mb-8">{t.welcomeSubtitle}</p>
-                    <div className="animate-bounce-slow text-gold-500">
-                         <span className="text-sm uppercase tracking-widest border border-gold-500/50 px-4 py-2 rounded-full bg-gold-500/10">
-                             {isRTL ? '← اختر محطة للبدء' : '← Select a track to start'}
-                         </span>
-                    </div>
+                    <span className="text-sm uppercase tracking-widest border border-gold-500/50 px-4 py-2 rounded-full bg-gold-500/10 text-gold-500 animate-bounce-slow">
+                        {isRTL ? '← اختر محطة' : '← Select a track'}
+                    </span>
                 </div>
             </div>
         ) : (
             <div className="flex flex-col lg:flex-row h-full w-full relative z-30 animate-fadeIn bg-black">
                 
-                {/* 1. MEDIA CONTAINER (Image) */}
-                {/* Mobile: Full Screen fixed | Desktop: Relative Flex */}
+                {/* 1. VISUAL LAYER (Image) */}
                 <div 
                     ref={mediaContainerRef}
                     className={`
-                        w-full h-full bg-black flex items-center justify-center overflow-hidden
-                        fixed inset-0 z-0 lg:relative lg:flex-1 lg:z-auto
+                        absolute inset-0 z-0 lg:relative lg:flex-1 w-full h-full 
+                        flex items-center justify-center overflow-hidden bg-black
                         will-change-transform transform-gpu
                     `}
                 >
@@ -551,151 +525,94 @@ const App: React.FC = () => {
                             alt="Artifact" 
                         />
                     )}
-
-                    {/* Simple Gradient Overlay - Replaces expensive blur */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80 pointer-events-none" />
-
-                    {/* Play Overlay */}
-                    <div className={`absolute inset-0 flex items-center justify-center bg-black/20 z-10 transition-opacity duration-300 ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'} ${isScriptExpanded ? 'opacity-0 pointer-events-none' : ''}`}>
-                            <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-none flex items-center justify-center text-white border border-white/20 shadow-xl cursor-pointer" onClick={(e) => { e.stopPropagation(); togglePlay(); }}>
-                            {isPlaying ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
-                            ) : (
-                                <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'mr-1' : 'ml-1'}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
-                            )}
-                            </div>
-                    </div>
-
-                    {/* Progress Bar (Mobile Only - Fixed at bottom of screen, behind sheet) */}
-                    <div className="lg:hidden absolute bottom-[120px] left-4 right-4 h-1 bg-white/30 cursor-pointer z-10" onClick={(e) => e.stopPropagation()}>
-                        <div className="h-full bg-gold-500" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
-                        <input 
-                            type="range" 
-                            min={0} 
-                            max={duration || 100} 
-                            value={currentTime} 
-                            onChange={handleSeek} 
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer transform scale-y-[4]" 
-                        />
-                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none" />
                 </div>
 
-                {/* 2. SCRIPT/CONTENT CONTAINER - PERFORMANCE OPTIMIZED */}
+                {/* 2. INTERACTIVE LAYER (Script Sheet) */}
                 <div 
                     className={`
                         fixed bottom-0 left-0 right-0 z-40
-                        w-full h-[75vh] bg-egypt-dark rounded-t-3xl shadow-[0_-5px_30px_rgba(0,0,0,0.8)]
+                        w-full h-[85vh] 
+                        bg-egypt-dark/95 backdrop-blur-xl
+                        rounded-t-[30px] border-t border-white/10 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]
                         will-change-transform transform transition-transform duration-500 cubic-bezier(0.32, 0.72, 0, 1)
                         
-                        lg:static lg:h-full lg:w-[450px] lg:transform-none lg:rounded-none lg:shadow-none lg:flex lg:flex-col lg:border-l lg:border-white/10
+                        lg:static lg:h-full lg:w-[450px] lg:transform-none lg:rounded-none lg:shadow-none lg:flex lg:flex-col lg:border-l lg:bg-egypt-dark
                         
                         ${isScriptExpanded 
                             ? 'translate-y-0' 
-                            : 'translate-y-[calc(100%-120px)]' // Show 120px header
+                            : 'translate-y-[calc(100%-110px)]' // Only show top 110px (Header)
                         }
                     `}
                 >
-                    {/* HANDLE (Touch Gestures - Mobile Only) */}
+                    {/* HANDLE (Mobile) */}
                     <div 
-                        className="w-full flex justify-center pt-3 pb-1 lg:hidden cursor-grab active:cursor-grabbing touch-none" 
+                        className="w-full h-8 flex justify-center items-center lg:hidden cursor-grab active:cursor-grabbing touch-none z-50" 
                         onClick={toggleLayout}
                         onTouchStart={onTouchStart}
                         onTouchEnd={onTouchEnd}
                     >
-                        <div className="w-12 h-1.5 bg-gray-600 rounded-full" />
+                        <div className="w-16 h-1.5 bg-gray-600/50 rounded-full" />
                     </div>
 
                     {/* HEADER / CONTROLS */}
-                    <div className="px-6 py-2 border-b border-white/10 flex items-center justify-between shrink-0 bg-egypt-dark/95 lg:bg-transparent lg:border-none lg:pt-8 lg:px-8">
-                         <button 
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setCurrentTrack(null);
-                                setIsPlaying(false);
-                                setIsScriptExpanded(false);
-                            }}
-                            className="lg:hidden mr-3 p-2 -ml-2 text-gray-300 hover:text-white rounded-full hover:bg-white/10"
-                            aria-label={t.back}
-                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" className={`h-6 w-6 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                            </svg>
-                         </button>
-
+                    <div 
+                        className="px-6 pb-4 lg:pt-8 lg:px-8 flex items-center justify-between shrink-0"
+                        onClick={!isScriptExpanded ? toggleLayout : undefined} // Tap header to expand
+                    >
                          <div className="flex-1 min-w-0 pr-4">
                              <div className="text-gold-500 text-[10px] font-bold uppercase tracking-wider mb-1 truncate">{currentTrack.category}</div>
-                             <h1 className="text-white font-bold text-lg lg:text-3xl leading-tight truncate lg:whitespace-normal">{currentTrack.title}</h1>
-                             <div className="text-gray-400 text-xs mt-1 font-mono lg:hidden">{formatTime(currentTime)} / {formatTime(duration)}</div>
+                             <h1 className="text-white font-bold text-xl lg:text-3xl leading-tight truncate lg:whitespace-normal">{currentTrack.title}</h1>
+                             
+                             {/* Progress Bar (Visible in collapsed & expanded) */}
+                             <div className="flex items-center gap-2 mt-2">
+                                <span className="text-xs text-gray-400 font-mono w-8">{formatTime(currentTime)}</span>
+                                <div className="flex-1 h-1 bg-gray-700 rounded-full relative group" onClick={(e) => e.stopPropagation()}>
+                                    <div className="absolute inset-0 bg-gold-500 rounded-full" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
+                                    <input type="range" min={0} max={duration || 100} value={currentTime} onChange={handleSeek} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                                </div>
+                                <span className="text-xs text-gray-400 font-mono w-8 text-right">{formatTime(duration)}</span>
+                             </div>
                          </div>
                          
-                         {/* Mobile Controls */}
-                         <div className="flex items-center gap-3 lg:hidden">
-                            <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30">
-                                <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-                            </button>
-                            <button onClick={togglePlay} className="w-10 h-10 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg">
-                                {isPlaying ? <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg> : <svg className="h-5 w-5 ml-0.5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>}
-                            </button>
-                            <button onClick={handlePlayNext} disabled={!nextTrack} className="text-gray-400 hover:text-white disabled:opacity-30">
-                                <svg xmlns="http://www.w3.org/2000/svg" className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                            </button>
-                         </div>
-                    </div>
-
-                    {/* Desktop Controls (Always visible on desktop) */}
-                    <div className="hidden lg:flex px-8 py-6 items-center gap-6 border-b border-white/10 bg-egypt-dark/50">
-                         <button onClick={togglePlay} className="w-14 h-14 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg hover:scale-105 transition-transform">
-                             {isPlaying ? <svg className="h-7 w-7" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg> : <svg className="h-7 w-7 ml-1" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>}
+                         {/* Play Button */}
+                         <button 
+                            onClick={(e) => { e.stopPropagation(); togglePlay(); }} 
+                            className="w-12 h-12 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg hover:scale-105 transition-transform shrink-0 ml-2"
+                         >
+                            {isPlaying ? (
+                                <svg className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                            ) : (
+                                <svg className="h-6 w-6 ml-1" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
+                            )}
                          </button>
-                         <div className="flex-1">
-                             <div className="flex justify-between text-xs text-gray-400 mb-2 font-mono">
-                                 <span>{formatTime(currentTime)}</span>
-                                 <span>{formatTime(duration)}</span>
-                             </div>
-                             <div className="w-full h-1.5 bg-white/20 rounded-full cursor-pointer relative group">
-                                 <div className="absolute inset-0 bg-gold-500 rounded-full" style={{width: `${(currentTime / (duration || 1)) * 100}%`}}></div>
-                                 <input type="range" min={0} max={duration || 100} value={currentTime} onChange={handleSeek} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                             </div>
-                             <div className="flex justify-center gap-8 mt-4">
-                                <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-6 w-6 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
-                                <button onClick={handlePlayNext} disabled={!nextTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-6 w-6 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
-                             </div>
-                         </div>
                     </div>
 
-                    {/* SCRIPT CONTENT */}
+                    {/* DESKTOP EXTRA CONTROLS */}
+                    <div className="hidden lg:flex px-8 pb-6 items-center justify-center gap-8 border-b border-white/10">
+                        <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
+                        <button onClick={handlePlayNext} disabled={!nextTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
+                    </div>
+
+                    {/* SCRIPT TEXT AREA */}
                     <div 
                         ref={scriptContainerRef}
                         onScroll={handleScriptScroll}
-                        className="flex-1 overflow-y-auto custom-scrollbar p-6 lg:px-8 pb-20 scroll-smooth"
+                        className="flex-1 overflow-y-auto custom-scrollbar p-6 lg:px-8 pb-20 scroll-smooth bg-black/20"
                     >
                          <div className="prose prose-invert prose-lg max-w-none text-gray-200 leading-relaxed">
-                            {/* AI SCRIPT */}
                             {isGeneratingScript ? (
                                 <div className="flex items-center gap-3 text-gold-300 animate-pulse mt-4 p-5 bg-gold-900/20 rounded-xl border border-gold-500/20">
                                     <span className="text-2xl">✨</span>
                                     <span className="font-medium">{language === LanguageCode.AR ? 'جاري تحضير النص الصوتي...' : 'Preparing audio script...'}</span>
                                 </div>
                             ) : aiScript ? (
-                                <div className="mt-2 bg-black/20 backdrop-blur-none p-6 rounded-2xl border border-white/5">
-                                    <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-4">
-                                        <h3 className="text-gold-400 font-bold uppercase text-sm tracking-wider">
-                                            {t.script}
-                                        </h3>
-                                        {!isScriptExpanded && (
-                                            <button 
-                                                onClick={() => setIsScriptExpanded(true)}
-                                                className="flex items-center gap-2 text-xs font-bold text-gold-400 hover:text-white bg-gold-500/10 hover:bg-gold-500/20 border border-gold-500/20 px-3 py-1.5 rounded-lg transition-all active:scale-95 lg:hidden"
-                                            >
-                                                {t.readMore}
-                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                                                </svg>
-                                            </button>
-                                        )}
-                                    </div>
-                                    <p className="whitespace-pre-line leading-relaxed">{aiScript}</p>
-                                    <div className="flex items-center gap-2 mt-6 text-xs text-gray-500 border-t border-white/10 pt-4">
+                                <div className="mt-2">
+                                    <h3 className="text-gold-400 font-bold uppercase text-xs tracking-wider mb-4 border-b border-white/10 pb-2">
+                                        {t.script}
+                                    </h3>
+                                    <p className="whitespace-pre-line leading-relaxed text-lg">{aiScript}</p>
+                                    <div className="flex items-center gap-2 mt-8 text-xs text-gray-500 pt-4 border-t border-white/10">
                                         <span className="text-gold-500">✦</span>
                                         <span>Powered by Gemini AI</span>
                                     </div>
@@ -704,6 +621,8 @@ const App: React.FC = () => {
                                 <p className="text-gray-500 italic mt-4">No description available.</p>
                             )}
                         </div>
+                        {/* Spacer for bottom safe area on mobile */}
+                        <div className="h-10 lg:hidden"></div>
                     </div>
                 </div>
 
