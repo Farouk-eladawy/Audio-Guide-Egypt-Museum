@@ -343,7 +343,6 @@ const App: React.FC = () => {
   };
 
   const onTouchStart = (e: React.TouchEvent) => {
-      // Only capture touch start if we are at the top, or if we are collapsed
       touchStartY.current = e.touches[0].clientY;
   };
 
@@ -352,13 +351,15 @@ const App: React.FC = () => {
       const diff = touchStartY.current - touchEndY; // Positive = Swipe Up (Expand), Negative = Swipe Down (Collapse)
 
       // Swipe Up (Expand)
-      if (diff > 40 && !isScriptExpanded) {
+      // Works anywhere on the sheet
+      if (diff > 50 && !isScriptExpanded) {
           setIsScriptExpanded(true);
       }
       
       // Swipe Down (Collapse)
-      // FIX: Only collapse if scrolling DOWN (diff negative) AND we are at the top of the scroll container
-      if (diff < -40 && isScriptExpanded) {
+      if (diff < -50 && isScriptExpanded) {
+          // Only collapse if we are at the top of the scroll container
+          // This prevents collapsing while reading down
           if (scriptContainerRef.current && scriptContainerRef.current.scrollTop <= 0) {
               setIsScriptExpanded(false);
           }
@@ -535,15 +536,17 @@ const App: React.FC = () => {
 
                 {/* 2. INTERACTIVE LAYER (Script Sheet) */}
                 <div 
+                    // Add listeners to wrapper to capture swipes on header/handle/content
+                    onTouchStart={onTouchStart}
+                    onTouchEnd={onTouchEnd}
                     className={`
                         fixed bottom-0 left-0 right-0 z-40
-                        w-full h-[85vh] 
+                        w-full h-[85dvh] lg:h-full lg:w-[450px]
                         bg-egypt-dark/95 backdrop-blur-xl
-                        rounded-t-[30px] border-t border-white/10 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]
+                        rounded-t-[30px] lg:rounded-none border-t border-white/10 lg:border-t-0 lg:border-l
+                        shadow-[0_-10px_40px_rgba(0,0,0,0.8)] lg:shadow-none
                         will-change-transform transform transition-transform duration-500 cubic-bezier(0.32, 0.72, 0, 1)
-                        
-                        lg:static lg:h-full lg:w-[450px] lg:transform-none lg:rounded-none lg:shadow-none lg:flex lg:flex-col lg:border-l lg:bg-egypt-dark
-                        
+                        flex flex-col
                         ${isScriptExpanded 
                             ? 'translate-y-0' 
                             : 'translate-y-[calc(100%-110px)]' // Only show top 110px (Header)
@@ -552,10 +555,8 @@ const App: React.FC = () => {
                 >
                     {/* HANDLE (Mobile) */}
                     <div 
-                        className="w-full h-8 flex justify-center items-center lg:hidden cursor-grab active:cursor-grabbing touch-none z-50" 
+                        className="w-full h-8 flex justify-center items-center lg:hidden cursor-grab active:cursor-grabbing z-50 shrink-0" 
                         onClick={toggleLayout}
-                        onTouchStart={onTouchStart}
-                        onTouchEnd={onTouchEnd}
                     >
                         <div className="w-16 h-1.5 bg-gray-600/50 rounded-full" />
                     </div>
@@ -597,7 +598,7 @@ const App: React.FC = () => {
                              {nextTrack && (
                                  <button 
                                     onClick={(e) => { e.stopPropagation(); handlePlayNext(); }}
-                                    className="relative w-12 h-12 rounded-xl overflow-hidden border border-white/20 shrink-0 group active:scale-95 transition-transform"
+                                    className="relative w-12 h-12 rounded-xl overflow-hidden border border-white/20 shrink-0 group active:scale-95 transition-transform bg-black"
                                  >
                                     <img src={nextTrackImage} alt="Next" className="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity" />
                                     <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[1px]">
@@ -611,7 +612,7 @@ const App: React.FC = () => {
                     </div>
 
                     {/* DESKTOP EXTRA CONTROLS */}
-                    <div className="hidden lg:flex px-8 pb-6 items-center justify-center gap-8 border-b border-white/10">
+                    <div className="hidden lg:flex px-8 pb-6 items-center justify-center gap-8 border-b border-white/10 shrink-0">
                         <button onClick={handlePlayPrev} disabled={!prevTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
                         <button onClick={handlePlayNext} disabled={!nextTrack} className="text-gray-400 hover:text-white disabled:opacity-30"><svg className={`h-8 w-8 ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
                     </div>
@@ -620,7 +621,7 @@ const App: React.FC = () => {
                     <div 
                         ref={scriptContainerRef}
                         onScroll={handleScriptScroll}
-                        className="flex-1 overflow-y-auto custom-scrollbar p-6 lg:px-8 pb-20 scroll-smooth bg-black/20"
+                        className="flex-1 overflow-y-auto custom-scrollbar p-6 lg:px-8 pb-32 scroll-smooth bg-black/20 touch-pan-y"
                     >
                          <div className="prose prose-invert prose-lg max-w-none text-gray-200 leading-relaxed">
                             {isGeneratingScript ? (
@@ -643,8 +644,6 @@ const App: React.FC = () => {
                                 <p className="text-gray-500 italic mt-4">No description available.</p>
                             )}
                         </div>
-                        {/* Spacer for bottom safe area on mobile */}
-                        <div className="h-10 lg:hidden"></div>
                     </div>
                 </div>
 
