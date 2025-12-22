@@ -31,6 +31,7 @@ const App: React.FC = () => {
   // Layout State (Mobile Reading Mode)
   const [isScriptExpanded, setIsScriptExpanded] = useState(false);
   const scriptContainerRef = useRef<HTMLDivElement>(null);
+  const mediaContainerRef = useRef<HTMLDivElement>(null); // Ref for background image animation
   const touchStartY = useRef<number>(0);
 
   // AI Script State
@@ -156,6 +157,12 @@ const App: React.FC = () => {
         return;
       }
 
+      // Reset Media Container Styles when track changes
+      if (mediaContainerRef.current) {
+         mediaContainerRef.current.style.transform = 'none';
+         mediaContainerRef.current.style.opacity = '1';
+      }
+
       if (currentTrack.description && currentTrack.description.trim().length > 5) {
         setAiScript(currentTrack.description);
         return;
@@ -182,6 +189,22 @@ const App: React.FC = () => {
 
     fetchScript();
   }, [currentTrack, language]);
+
+  // Reset visual styles when script is collapsed
+  useEffect(() => {
+      if (!isScriptExpanded && mediaContainerRef.current) {
+          mediaContainerRef.current.style.transition = 'all 0.5s ease-out';
+          mediaContainerRef.current.style.transform = 'none';
+          mediaContainerRef.current.style.opacity = '1';
+          
+          // Remove transition after it completes to allow instant scroll-updates
+          setTimeout(() => {
+              if (mediaContainerRef.current) {
+                  mediaContainerRef.current.style.transition = 'none';
+              }
+          }, 500);
+      }
+  }, [isScriptExpanded]);
 
 
   // --- RESUME & AUTOPLAY ---
@@ -297,12 +320,34 @@ const App: React.FC = () => {
     }
   };
 
-  // --- INTERACTION LOGIC (Optimized GPU Swipe) ---
+  // --- INTERACTION LOGIC (Optimized GPU Swipe & Scroll) ---
   
-  // 1. Scroll within content
+  // 1. Scroll within content - Drives the Media Container Animation
   const handleScriptScroll = (e: React.UIEvent<HTMLDivElement>) => {
-      // Logic removed to prevent conflict with swipe gestures.
-      // Scrolling is native and smooth by default.
+      const scrollTop = e.currentTarget.scrollTop;
+      
+      // We only animate the background if we have a ref to it
+      if (mediaContainerRef.current) {
+          // Calculate progress (0 to 1) over the first 400px of scroll
+          const maxDistance = 400;
+          const progress = Math.min(scrollTop / maxDistance, 1);
+          
+          // Calculate visual properties
+          // Scale: 1.0 -> 0.9
+          const scale = 1 - (progress * 0.1); 
+          // Opacity: 1.0 -> 0.4
+          const opacity = 1 - (progress * 0.6);
+          // TranslateY: 0px -> -50px (Parallax effect moving up)
+          const translateY = -(progress * 50);
+
+          // Apply strictly via requestAnimationFrame for 60fps performance
+          window.requestAnimationFrame(() => {
+              if (mediaContainerRef.current) {
+                  mediaContainerRef.current.style.transform = `scale(${scale}) translateY(${translateY}px)`;
+                  mediaContainerRef.current.style.opacity = `${opacity}`;
+              }
+          });
+      }
   };
 
   // 2. Gesture Handling for the "Handle" area
@@ -478,9 +523,11 @@ const App: React.FC = () => {
                 {/* 1. MEDIA CONTAINER (Image) */}
                 {/* Mobile: Full Screen fixed | Desktop: Relative Flex */}
                 <div 
+                    ref={mediaContainerRef}
                     className={`
                         w-full h-full bg-black flex items-center justify-center overflow-hidden
                         fixed inset-0 z-0 lg:relative lg:flex-1 lg:z-auto
+                        will-change-transform transform-gpu
                     `}
                 >
                      {uniqueImages.length > 0 ? (
