@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 
 // Reliable high-quality images from Unsplash with WebP format for performance
+// Updated to fix 404 errors logged in console
 const IMAGES = [
-  "https://images.unsplash.com/photo-1572252009286-268acec5ca0a?q=80&w=1920&auto=format&fit=crop&fm=webp", // Sphinx
-  "https://images.unsplash.com/photo-1544333306-db4865d09540?q=80&w=1920&auto=format&fit=crop&fm=webp", // Pyramids
-  "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?q=80&w=1920&auto=format&fit=crop&fm=webp", // Columns
-  "https://images.unsplash.com/photo-1566232675713-149179d7d43f?q=80&w=1920&auto=format&fit=crop&fm=webp", // Statues
-  "https://images.unsplash.com/photo-1599528657662-79927d6d5d4d?q=80&w=1920&auto=format&fit=crop&fm=webp"  // Temple
+  "https://images.unsplash.com/photo-1539650116455-8efdbcc6cd8f?q=80&w=1920&auto=format&fit=crop&fm=webp", // Pyramids (Valid)
+  "https://images.unsplash.com/photo-1590845947698-8924d7409b56?q=80&w=1920&auto=format&fit=crop&fm=webp", // Sphinx (Valid)
+  "https://images.unsplash.com/photo-1568684333877-4d39f2c871c9?q=80&w=1920&auto=format&fit=crop&fm=webp", // Karnak Columns (Valid)
+  "https://images.unsplash.com/photo-1546271876-af603c72569f?q=80&w=1920&auto=format&fit=crop&fm=webp", // Statue (Valid)
+  "https://images.unsplash.com/photo-1669280677579-242250262149?q=80&w=1920&auto=format&fit=crop&fm=webp"  // Wall Art (Valid)
 ];
 
 export const BackgroundSlideshow: React.FC = () => {
