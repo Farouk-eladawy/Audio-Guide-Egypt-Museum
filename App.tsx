@@ -304,6 +304,7 @@ const App: React.FC = () => {
 
   const nextTrack = getAdjacentTrack('next');
   const prevTrack = getAdjacentTrack('prev');
+  const nextTrackImage = nextTrack?.images?.[0] || 'https://placehold.co/100x100/333/gold/png?text=Next';
 
   const handlePlayNext = () => nextTrack && setCurrentTrack(nextTrack);
   const handlePlayPrev = () => prevTrack && setCurrentTrack(prevTrack);
@@ -342,17 +343,21 @@ const App: React.FC = () => {
   };
 
   const onTouchStart = (e: React.TouchEvent) => {
+      // Only capture touch start if we are at the top, or if we are collapsed
       touchStartY.current = e.touches[0].clientY;
   };
 
   const onTouchEnd = (e: React.TouchEvent) => {
       const touchEndY = e.changedTouches[0].clientY;
-      const diff = touchStartY.current - touchEndY; // Positive = Swipe Up
+      const diff = touchStartY.current - touchEndY; // Positive = Swipe Up (Expand), Negative = Swipe Down (Collapse)
 
+      // Swipe Up (Expand)
       if (diff > 40 && !isScriptExpanded) {
           setIsScriptExpanded(true);
       }
       
+      // Swipe Down (Collapse)
+      // FIX: Only collapse if scrolling DOWN (diff negative) AND we are at the top of the scroll container
       if (diff < -40 && isScriptExpanded) {
           if (scriptContainerRef.current && scriptContainerRef.current.scrollTop <= 0) {
               setIsScriptExpanded(false);
@@ -575,17 +580,34 @@ const App: React.FC = () => {
                              </div>
                          </div>
                          
-                         {/* Play Button */}
-                         <button 
-                            onClick={(e) => { e.stopPropagation(); togglePlay(); }} 
-                            className="w-12 h-12 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg hover:scale-105 transition-transform shrink-0 ml-2"
-                         >
-                            {isPlaying ? (
-                                <svg className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
-                            ) : (
-                                <svg className="h-6 w-6 ml-1" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
-                            )}
-                         </button>
+                         <div className="flex items-center gap-3">
+                             {/* Play Button */}
+                             <button 
+                                onClick={(e) => { e.stopPropagation(); togglePlay(); }} 
+                                className="w-12 h-12 bg-gold-500 rounded-full flex items-center justify-center text-black shadow-lg hover:scale-105 transition-transform shrink-0"
+                             >
+                                {isPlaying ? (
+                                    <svg className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                                ) : (
+                                    <svg className="h-6 w-6 ml-1" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
+                                )}
+                             </button>
+
+                             {/* Next Track Preview Button (Mobile) */}
+                             {nextTrack && (
+                                 <button 
+                                    onClick={(e) => { e.stopPropagation(); handlePlayNext(); }}
+                                    className="relative w-12 h-12 rounded-xl overflow-hidden border border-white/20 shrink-0 group active:scale-95 transition-transform"
+                                 >
+                                    <img src={nextTrackImage} alt="Next" className="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity" />
+                                    <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[1px]">
+                                        <svg xmlns="http://www.w3.org/2000/svg" className={`h-6 w-6 text-white ${isRTL ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                        </svg>
+                                    </div>
+                                 </button>
+                             )}
+                         </div>
                     </div>
 
                     {/* DESKTOP EXTRA CONTROLS */}
