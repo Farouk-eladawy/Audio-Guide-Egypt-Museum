@@ -3,6 +3,7 @@ import { ToursData } from '../types';
 export interface ContentResponse {
   success: boolean;
   data?: ToursData;
+  backgroundImages?: string[];
   message?: string;
 }
 

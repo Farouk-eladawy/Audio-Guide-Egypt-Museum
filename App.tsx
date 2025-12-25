@@ -15,6 +15,7 @@ const App: React.FC = () => {
   
   // Dynamic Content State
   const [toursContent, setToursContent] = useState<ToursData>({});
+  const [backgroundImages, setBackgroundImages] = useState<string[]>([]);
   
   // Auth State
   const [authStatus, setAuthStatus] = useState<'verifying' | 'valid' | 'invalid' | 'no_ticket'>('verifying');
@@ -131,6 +132,11 @@ const App: React.FC = () => {
       
       if (response.success && response.data) {
         let rawData = response.data;
+        // Set background images if available
+        if (response.backgroundImages && response.backgroundImages.length > 0) {
+            setBackgroundImages(response.backgroundImages);
+        }
+
         setTranslationStatus(language === LanguageCode.EN ? "Preparing..." : "Translating...");
         
         try {
@@ -684,7 +690,7 @@ const App: React.FC = () => {
       <main className="flex-1 relative bg-black h-full overflow-hidden flex flex-col">
         {!currentTrack ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center p-10 text-center">
-                <BackgroundSlideshow />
+                <BackgroundSlideshow images={backgroundImages} />
                 <div className="relative z-10 max-w-2xl bg-black/40 backdrop-blur-md p-8 rounded-3xl border border-white/10">
                     <h2 className={`text-4xl md:text-5xl font-bold text-white mb-6 ${language === LanguageCode.AR ? 'font-cairo' : ''}`}>{t.welcomeTitle}</h2>
                     <p className="text-xl text-gold-200 mb-8">{t.welcomeSubtitle}</p>

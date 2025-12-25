@@ -32,6 +32,7 @@ exports.handler = async (event, context) => {
 
     // Dynamic grouping object
     const toursData = {}; 
+    const globalBackgrounds = [];
 
     records.forEach(record => {
       const fields = record.fields;
@@ -39,18 +40,30 @@ exports.handler = async (event, context) => {
       const rawAudio = fields['Audio URL'] || '';
       const audioUrls = rawAudio.split(/[\n,]+/).map(u => u.trim()).filter(u => u.length > 0);
 
+      const formatUrl = (url) => {
+        if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !url.includes('f_auto')) {
+          return url.replace('/upload/', '/upload/f_auto,q_auto/');
+        }
+        return url;
+      };
+
       const rawImages = fields['Images'] || '';
       const imageUrls = typeof rawImages === 'string' 
         ? rawImages.split(/[\n,]+/)
             .map(u => u.trim())
             .filter(u => u.length > 0)
-            .map(url => {
-              if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !url.includes('f_auto')) {
-                return url.replace('/upload/', '/upload/f_auto,q_auto/');
-              }
-              return url;
-            })
+            .map(formatUrl)
         : []; 
+
+      // Extract Background Photos
+      const rawBg = fields['Background Photo Link'] || '';
+      if (rawBg) {
+        const bgUrls = rawBg.split(/[\n,]+/)
+          .map(u => u.trim())
+          .filter(u => u.length > 0)
+          .map(formatUrl);
+        globalBackgrounds.push(...bgUrls);
+      }
 
       // Prioritize 'Script', then 'Transcript', then 'Description'
       const descriptionText = fields['Script'] || fields['Transcript'] || fields['Description'] || '';
@@ -95,12 +108,16 @@ exports.handler = async (event, context) => {
       formattedTours[tourKey] = Object.values(toursData[tourKey]);
     });
 
+    // Remove duplicates from background images
+    const uniqueBackgrounds = [...new Set(globalBackgrounds)];
+
     return {
       statusCode: 200,
       headers,
       body: JSON.stringify({
         success: true,
-        data: formattedTours // Returns { "Museum": [...], "Citadel": [...], "NewPlace": [...] }
+        data: formattedTours,
+        backgroundImages: uniqueBackgrounds
       })
     };
 
