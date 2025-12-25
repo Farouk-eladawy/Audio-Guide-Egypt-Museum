@@ -524,6 +524,17 @@ const App: React.FC = () => {
           `}
       >
          <div className="p-6 border-b border-gray-700/50 bg-black/20">
+            {/* Mobile-only Logo at the Top */}
+            <div className="lg:hidden w-full flex justify-center mb-6">
+                 <div className="bg-white/95 backdrop-blur-md px-4 py-2 rounded-lg shadow-lg border border-gold-500/20">
+                    <img 
+                        src="https://ftstravels.com/cropped-logo-2.png" 
+                        alt="FTS Travels" 
+                        className="h-8 w-auto object-contain" 
+                    />
+                 </div>
+            </div>
+
             <h2 className="text-gold-400 font-bold uppercase text-xs tracking-wider mb-1">{t.welcomeTitle}</h2>
             <h1 className="text-xl font-bold text-white">{t.serviceAudio}</h1>
          </div>
