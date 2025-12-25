@@ -527,7 +527,7 @@ const App: React.FC = () => {
           `}
       >
          <div className="p-6 border-b border-gray-700/50 bg-black/20 relative">
-            {/* Help Button */}
+            {/* Help Button (Right) */}
             <button 
                 onClick={() => setShowHelpModal(true)} 
                 className={`absolute top-6 ${isRTL ? 'left-6' : 'right-6'} z-20 text-gold-500 hover:text-white transition-colors bg-black/40 p-2 rounded-full`}
@@ -538,18 +538,19 @@ const App: React.FC = () => {
                </svg>
             </button>
 
-            {/* Mobile-only Logo at the Top */}
-            <div className="lg:hidden w-full flex justify-center mb-6">
-                 <div className="bg-white/95 backdrop-blur-md px-4 py-2 rounded-lg shadow-lg border border-gold-500/20">
+            {/* Mobile-only Logo - Positioned Absolute Top-Start (Left in LTR) */}
+            <div className={`lg:hidden absolute top-6 ${isRTL ? 'right-6' : 'left-6'} z-20`}>
+                 <div className="bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg shadow-lg border border-gold-500/20">
                     <img 
                         src="https://ftstravels.com/cropped-logo-2.png" 
                         alt="FTS Travels" 
-                        className="h-8 w-auto object-contain" 
+                        className="h-6 w-auto object-contain" 
                     />
                  </div>
             </div>
 
-            <h2 className="text-gold-400 font-bold uppercase text-xs tracking-wider mb-1">{t.welcomeTitle}</h2>
+            {/* Added top margin to clear the absolute elements on mobile */}
+            <h2 className="text-gold-400 font-bold uppercase text-xs tracking-wider mb-1 mt-12 lg:mt-0">{t.welcomeTitle}</h2>
             <h1 className="text-xl font-bold text-white">{t.serviceAudio}</h1>
          </div>
          
