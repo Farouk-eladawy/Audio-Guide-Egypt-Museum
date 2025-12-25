@@ -707,7 +707,7 @@ const App: React.FC = () => {
                         lg:static lg:transform-none lg:translate-y-0
                         ${isScriptExpanded 
                             ? 'translate-y-0' 
-                            : 'translate-y-[calc(100%-140px)]' // Only show top 140px (Header + Read More Button)
+                            : 'translate-y-[calc(100%-280px)]' // Only show top 280px to reveal controls and script peek
                         }
                     `}
                 >
