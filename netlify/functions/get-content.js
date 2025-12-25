@@ -36,43 +36,21 @@ exports.handler = async (event, context) => {
     records.forEach(record => {
       const fields = record.fields;
       
-      const rawMixedUrls = fields['Audio URL'] || '';
-      const mixedUrls = rawMixedUrls.split(/[\n,]+/).map(u => u.trim()).filter(u => u.length > 0);
+      const rawAudio = fields['Audio URL'] || '';
+      const audioUrls = rawAudio.split(/[\n,]+/).map(u => u.trim()).filter(u => u.length > 0);
 
-      // Separate Audio and Images from the 'Audio URL' field based on extension
-      const audioUrls = [];
-      const extractedImages = [];
-      
-      const imageExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.svg'];
-
-      mixedUrls.forEach(url => {
-          const lowerUrl = url.toLowerCase();
-          const isImage = imageExtensions.some(ext => lowerUrl.includes(ext));
-          
-          if (isImage) {
-              // Fix Cloudinary URLs for optimization if present
+      const rawImages = fields['Images'] || '';
+      const imageUrls = typeof rawImages === 'string' 
+        ? rawImages.split(/[\n,]+/)
+            .map(u => u.trim())
+            .filter(u => u.length > 0)
+            .map(url => {
               if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !url.includes('f_auto')) {
-                  extractedImages.push(url.replace('/upload/', '/upload/f_auto,q_auto/'));
-              } else {
-                  extractedImages.push(url);
+                return url.replace('/upload/', '/upload/f_auto,q_auto/');
               }
-          } else {
-              audioUrls.push(url);
-          }
-      });
-
-      // Also process the dedicated 'Images' field if it exists
-      const rawImagesField = fields['Images'] || '';
-      if (typeof rawImagesField === 'string') {
-          const fieldImages = rawImagesField.split(/[\n,]+/).map(u => u.trim()).filter(u => u.length > 0);
-          fieldImages.forEach(url => {
-              if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !url.includes('f_auto')) {
-                  extractedImages.push(url.replace('/upload/', '/upload/f_auto,q_auto/'));
-              } else {
-                  extractedImages.push(url);
-              }
-          });
-      }
+              return url;
+            })
+        : []; 
 
       // Prioritize 'Script', then 'Transcript', then 'Description'
       const descriptionText = fields['Script'] || fields['Transcript'] || fields['Description'] || '';
@@ -80,22 +58,26 @@ exports.handler = async (event, context) => {
       const track = {
         id: fields['ID'] || record.id,
         title: fields['Title'] || 'Untitled',
-        src: audioUrls, // Only actual audio files
+        src: audioUrls,
         category: fields['Category'] || 'general',
         order: fields['Order'] || 99,
-        images: extractedImages, // Combined images from 'Audio URL' and 'Images' field
+        images: imageUrls,
         description: descriptionText 
       };
 
       const sectionId = fields['Category'];
       const sectionTitleKey = fields['Section Title Key'] || sectionId || 'General';
       
+      // DYNAMIC DISCOVERY: Use 'Tour Type' field directly as the key
+      // If 'Tour Type' is empty, default to 'General'
       const tourType = fields['Tour Type'] || 'General'; 
 
+      // Initialize Tour entry if not exists
       if (!toursData[tourType]) {
-        toursData[tourType] = {}; 
+        toursData[tourType] = {}; // Intermediate object to map sections by ID
       }
 
+      // Initialize Section entry within Tour if not exists
       if (!toursData[tourType][sectionId]) {
         toursData[tourType][sectionId] = {
           id: sectionId,
@@ -107,6 +89,7 @@ exports.handler = async (event, context) => {
       toursData[tourType][sectionId].tracks.push(track);
     });
 
+    // Convert the intermediate Maps to Arrays for the frontend
     const formattedTours = {};
     Object.keys(toursData).forEach(tourKey => {
       formattedTours[tourKey] = Object.values(toursData[tourKey]);
@@ -117,7 +100,7 @@ exports.handler = async (event, context) => {
       headers,
       body: JSON.stringify({
         success: true,
-        data: formattedTours 
+        data: formattedTours // Returns { "Museum": [...], "Citadel": [...], "NewPlace": [...] }
       })
     };
 
