@@ -28,6 +28,8 @@ const App: React.FC = () => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1); // Default volume 100%
+  const [lastVolume, setLastVolume] = useState(1); // To restore volume after unmute
   
   // View State (Mobile)
   const [isPlayerVisible, setIsPlayerVisible] = useState(false);
@@ -275,6 +277,9 @@ const App: React.FC = () => {
   // --- PLAYER LOGIC ---
   useEffect(() => {
     if (audioRef.current && currentTrack) {
+       // Apply current volume
+       audioRef.current.volume = volume;
+
        if (!isResuming) {
           if (currentTrack.src && currentTrack.src.length > 0) {
               audioRef.current.src = currentTrack.src[0]; 
@@ -295,6 +300,13 @@ const App: React.FC = () => {
         setIsPlaying(false);
     }
   }, [currentTrack]);
+  
+  // Update volume on audio element when volume state changes
+  useEffect(() => {
+      if (audioRef.current) {
+          audioRef.current.volume = volume;
+      }
+  }, [volume]);
 
   const handleTimeUpdate = () => {
       if(audioRef.current) {
@@ -331,6 +343,20 @@ const App: React.FC = () => {
           const time = parseFloat(e.target.value);
           audioRef.current.currentTime = time;
           setCurrentTime(time);
+      }
+  };
+
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const newVol = parseFloat(e.target.value);
+      setVolume(newVol);
+      if (newVol > 0) setLastVolume(newVol);
+  };
+
+  const toggleMute = () => {
+      if (volume > 0) {
+          setVolume(0);
+      } else {
+          setVolume(lastVolume || 1);
       }
   };
 
@@ -783,6 +809,37 @@ const App: React.FC = () => {
                                         </div>
                                      </button>
                                  )}
+                             </div>
+                         </div>
+                         
+                         {/* Volume Control Row */}
+                         <div className="flex items-center gap-3 mt-4 px-1" onClick={(e) => e.stopPropagation()}>
+                             <button onClick={toggleMute} className="text-gray-400 hover:text-white shrink-0">
+                                 {volume === 0 ? (
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clipRule="evenodd" />
+                                    </svg>
+                                 ) : volume < 0.5 ? (
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clipRule="evenodd" />
+                                    </svg>
+                                 ) : (
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clipRule="evenodd" />
+                                    </svg>
+                                 )}
+                             </button>
+                             <div className="flex-1 h-1 bg-gray-700 rounded-full relative group">
+                                 <div className="absolute inset-0 bg-gray-400 rounded-full" style={{width: `${volume * 100}%`}}></div>
+                                 <input 
+                                    type="range" 
+                                    min={0} 
+                                    max={1} 
+                                    step={0.05}
+                                    value={volume} 
+                                    onChange={handleVolumeChange} 
+                                    className="absolute inset-0 -top-2 -bottom-2 w-full h-[calc(100%+16px)] opacity-0 cursor-pointer z-10" 
+                                 />
                              </div>
                          </div>
                     </div>
