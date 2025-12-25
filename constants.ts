@@ -47,7 +47,15 @@ export const TRANSLATIONS: TranslationMap = {
     ai_record_stop: "توقف",
     ai_analyze_image: "تحليل الصورة",
     ai_upload_image: "التقط صورة للأثر",
-    ai_sources: "المصادر"
+    ai_sources: "المصادر",
+    help_title: "دليل التطبيق",
+    help_1_title: "اختر جولة",
+    help_1_desc: "تصفح القائمة واضغط على أي مقطع للبدء.",
+    help_2_title: "التحكم في الصوت",
+    help_2_desc: "تشغيل، إيقاف، والتحكم في الصوت من الأسفل.",
+    help_3_title: "قراءة النص",
+    help_3_desc: "في الموبايل، اسحب المشغل للأعلى لقراءة النص الكامل.",
+    close: "إغلاق"
   },
   en: {
     welcomeTitle: "Egyptian Museum & Citadel",
@@ -95,7 +103,15 @@ export const TRANSLATIONS: TranslationMap = {
     ai_record_stop: "Stop",
     ai_analyze_image: "Analyze Image",
     ai_upload_image: "Capture Artifact",
-    ai_sources: "Sources"
+    ai_sources: "Sources",
+    help_title: "App Guide",
+    help_1_title: "Select a Tour",
+    help_1_desc: "Browse the list and tap any track to start listening.",
+    help_2_title: "Player Controls",
+    help_2_desc: "Play, pause, and control volume at the bottom.",
+    help_3_title: "Read Script",
+    help_3_desc: "On mobile, swipe up the player to read the full script.",
+    close: "Close"
   },
   fr: {
     welcomeTitle: "Musée Égyptien et Citadelle",
@@ -143,7 +159,15 @@ export const TRANSLATIONS: TranslationMap = {
     ai_record_stop: "Arrêter",
     ai_analyze_image: "Analyser l'image",
     ai_upload_image: "Capturer l'artefact",
-    ai_sources: "Sources"
+    ai_sources: "Sources",
+    help_title: "Guide de l'application",
+    help_1_title: "Sélectionnez une visite",
+    help_1_desc: "Parcourez la liste et appuyez sur une piste.",
+    help_2_title: "Contrôles",
+    help_2_desc: "Lecture, pause et volume en bas.",
+    help_3_title: "Lire le script",
+    help_3_desc: "Sur mobile, glissez vers le haut pour lire.",
+    close: "Fermer"
   },
   es: {
     welcomeTitle: "Museo Egipcio y Ciudadela",
@@ -191,7 +215,15 @@ export const TRANSLATIONS: TranslationMap = {
     ai_record_stop: "Detener",
     ai_analyze_image: "Analizar Imagen",
     ai_upload_image: "Capturar Artefacto",
-    ai_sources: "Fuentes"
+    ai_sources: "Fuentes",
+    help_title: "Guía de la App",
+    help_1_title: "Seleccionar Tour",
+    help_1_desc: "Navega y toca cualquier pista.",
+    help_2_title: "Controles",
+    help_2_desc: "Reproducir, pausar y volumen abajo.",
+    help_3_title: "Leer Guión",
+    help_3_desc: "En móvil, desliza hacia arriba para leer.",
+    close: "Cerrar"
   },
   de: {
     welcomeTitle: "Ägyptisches Museum & Zitadelle",
@@ -239,7 +271,15 @@ export const TRANSLATIONS: TranslationMap = {
     ai_record_stop: "Stopp",
     ai_analyze_image: "Bild analysieren",
     ai_upload_image: "Artefakt aufnehmen",
-    ai_sources: "Quellen"
+    ai_sources: "Quellen",
+    help_title: "App-Anleitung",
+    help_1_title: "Tour wählen",
+    help_1_desc: "Liste durchsuchen und Titel antippen.",
+    help_2_title: "Steuerung",
+    help_2_desc: "Play, Pause und Lautstärke unten.",
+    help_3_title: "Skript lesen",
+    help_3_desc: "Auf dem Handy nach oben wischen.",
+    close: "Schließen"
   },
   it: {
     welcomeTitle: "Museo Egizio e Cittadella",
@@ -287,7 +327,15 @@ export const TRANSLATIONS: TranslationMap = {
     ai_record_stop: "Stop",
     ai_analyze_image: "Analizza Immagine",
     ai_upload_image: "Cattura Reperto",
-    ai_sources: "Fonti"
+    ai_sources: "Fonti",
+    help_title: "Guida App",
+    help_1_title: "Scegli Tour",
+    help_1_desc: "Sfoglia e tocca per ascoltare.",
+    help_2_title: "Controlli",
+    help_2_desc: "Play, pausa e volume in basso.",
+    help_3_title: "Leggi Script",
+    help_3_desc: "Su mobile, scorri su per leggere.",
+    close: "Chiudi"
   },
   zh: {
     welcomeTitle: "埃及博物馆与城堡",
@@ -335,7 +383,15 @@ export const TRANSLATIONS: TranslationMap = {
     ai_record_stop: "停止",
     ai_analyze_image: "分析图片",
     ai_upload_image: "拍摄文物",
-    ai_sources: "来源"
+    ai_sources: "来源",
+    help_title: "应用指南",
+    help_1_title: "选择游览",
+    help_1_desc: "浏览列表并点击播放。",
+    help_2_title: "播放控制",
+    help_2_desc: "底部控制播放、暂停和音量。",
+    help_3_title: "阅读脚本",
+    help_3_desc: "在手机上向上滑动以阅读。",
+    close: "关闭"
   },
   ja: {
     welcomeTitle: "エジプト博物館とシタデル",
@@ -383,7 +439,15 @@ export const TRANSLATIONS: TranslationMap = {
     ai_record_stop: "停止",
     ai_analyze_image: "画像を分析",
     ai_upload_image: "遺物を撮影",
-    ai_sources: "ソース"
+    ai_sources: "ソース",
+    help_title: "アプリガイド",
+    help_1_title: "ツアーを選択",
+    help_1_desc: "リストから選択して再生します。",
+    help_2_title: "コントロール",
+    help_2_desc: "下部で再生、一時停止、音量を操作。",
+    help_3_title: "スクリプトを読む",
+    help_3_desc: "モバイルでは上にスワイプして読みます。",
+    close: "閉じる"
   }
 };
 

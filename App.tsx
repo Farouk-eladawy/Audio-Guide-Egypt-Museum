@@ -49,6 +49,9 @@ const App: React.FC = () => {
   const [savedState, setSavedState] = useState<{trackId: string, time: number} | null>(null);
   const [isResuming, setIsResuming] = useState(false);
 
+  // Help Modal State
+  const [showHelpModal, setShowHelpModal] = useState(false);
+
   const t = TRANSLATIONS[language] || TRANSLATIONS.en;
   const isRTL = language === LanguageCode.AR;
 
@@ -523,7 +526,18 @@ const App: React.FC = () => {
             ${isPlayerVisible ? 'translate-x-[-100%] rtl:translate-x-[100%]' : 'translate-x-0'}
           `}
       >
-         <div className="p-6 border-b border-gray-700/50 bg-black/20">
+         <div className="p-6 border-b border-gray-700/50 bg-black/20 relative">
+            {/* Help Button */}
+            <button 
+                onClick={() => setShowHelpModal(true)} 
+                className={`absolute top-6 ${isRTL ? 'left-6' : 'right-6'} z-20 text-gold-500 hover:text-white transition-colors bg-black/40 p-2 rounded-full`}
+                aria-label={t.help_title}
+            >
+               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+               </svg>
+            </button>
+
             {/* Mobile-only Logo at the Top */}
             <div className="lg:hidden w-full flex justify-center mb-6">
                  <div className="bg-white/95 backdrop-blur-md px-4 py-2 rounded-lg shadow-lg border border-gold-500/20">
@@ -912,6 +926,62 @@ const App: React.FC = () => {
             </div>
         )}
       </main>
+
+      {/* --- Help Modal --- */}
+      {showHelpModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setShowHelpModal(false)}>
+              <div 
+                  className="bg-egypt-panel w-full max-w-md p-6 rounded-2xl border border-gold-500/30 shadow-2xl relative"
+                  onClick={(e) => e.stopPropagation()}
+              >
+                  <button 
+                      onClick={() => setShowHelpModal(false)}
+                      className={`absolute top-4 ${isRTL ? 'left-4' : 'right-4'} text-gray-400 hover:text-white`}
+                  >
+                      ✕
+                  </button>
+                  
+                  <h2 className={`text-2xl font-bold text-gold-400 mb-6 text-center ${language === LanguageCode.AR ? 'font-cairo' : ''}`}>
+                      {t.help_title}
+                  </h2>
+                  
+                  <div className="space-y-6">
+                      <div className="flex items-start gap-4">
+                          <div className="w-10 h-10 rounded-full bg-gold-500/20 flex items-center justify-center text-gold-400 font-bold shrink-0 text-lg">1</div>
+                          <div>
+                              <h3 className="font-bold text-white mb-1">{t.help_1_title}</h3>
+                              <p className="text-gray-400 text-sm leading-relaxed">{t.help_1_desc}</p>
+                          </div>
+                      </div>
+                      
+                      <div className="flex items-start gap-4">
+                          <div className="w-10 h-10 rounded-full bg-gold-500/20 flex items-center justify-center text-gold-400 font-bold shrink-0 text-lg">2</div>
+                          <div>
+                              <h3 className="font-bold text-white mb-1">{t.help_2_title}</h3>
+                              <p className="text-gray-400 text-sm leading-relaxed">{t.help_2_desc}</p>
+                          </div>
+                      </div>
+                      
+                      <div className="flex items-start gap-4">
+                          <div className="w-10 h-10 rounded-full bg-gold-500/20 flex items-center justify-center text-gold-400 font-bold shrink-0 text-lg">3</div>
+                          <div>
+                              <h3 className="font-bold text-white mb-1">{t.help_3_title}</h3>
+                              <p className="text-gray-400 text-sm leading-relaxed">{t.help_3_desc}</p>
+                          </div>
+                      </div>
+                  </div>
+                  
+                  <div className="mt-8 text-center">
+                      <button 
+                          onClick={() => setShowHelpModal(false)}
+                          className="bg-gold-500 hover:bg-gold-400 text-black font-bold py-2 px-8 rounded-full transition-transform hover:scale-105"
+                      >
+                          {t.close}
+                      </button>
+                  </div>
+              </div>
+          </div>
+      )}
     </div>
   );
 };
