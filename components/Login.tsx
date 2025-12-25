@@ -150,6 +150,18 @@ export const Login: React.FC<Props> = ({ onLoginSuccess }) => {
                   ))}
               </div>
           </div>
+          
+          {/* --- Powered By Footer --- */}
+          <div className="mt-16 flex flex-col items-center justify-center gap-2 opacity-80 hover:opacity-100 transition-opacity pb-8">
+              <span className="text-xs text-gray-400 uppercase tracking-widest font-semibold">Powered By</span>
+              <div className="bg-white/90 backdrop-blur-sm px-4 py-2 rounded-lg shadow-lg">
+                  <img 
+                      src="https://ftstravels.com/cropped-logo-2.png" 
+                      alt="FTS Travels" 
+                      className="h-8 md:h-10 object-contain" 
+                  />
+              </div>
+          </div>
       </section>
 
       {/* --- Login Modal --- */}

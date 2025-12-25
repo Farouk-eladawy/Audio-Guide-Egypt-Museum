@@ -588,6 +588,18 @@ const App: React.FC = () => {
             )}
          </div>
 
+         {/* --- Sidebar Footer (Provider Logo) --- */}
+         <div className="hidden lg:flex flex-col items-center justify-center p-4 border-t border-gray-700/50 bg-black/20">
+             <span className="text-[10px] text-gray-500 uppercase tracking-widest mb-2 font-semibold">Provided By</span>
+             <div className="bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-md shadow-sm opacity-80 hover:opacity-100 transition-opacity">
+                <img 
+                    src="https://ftstravels.com/cropped-logo-2.png" 
+                    alt="FTS Travels" 
+                    className="h-6 w-auto object-contain" 
+                />
+             </div>
+         </div>
+
          {/* --- Mini Player (Mobile Sidebar Footer) --- */}
          {currentTrack && !isPlayerVisible && (
             <div className="absolute bottom-0 left-0 right-0 p-3 bg-egypt-panel border-t border-gold-500/30 z-50 lg:hidden animate-fadeInUp">
@@ -869,8 +881,14 @@ const App: React.FC = () => {
                                     </h3>
                                     <p className="whitespace-pre-line leading-relaxed text-lg">{aiScript}</p>
                                     <div className="flex items-center gap-2 mt-8 text-xs text-gray-500 pt-4 border-t border-white/10">
-                                        <span className="text-gold-500">✦</span>
-                                        <span>Powered by FTS Travels</span>
+                                        <span className="text-gold-500 text-xs uppercase tracking-widest font-semibold mr-2">Powered By</span>
+                                        <div className="bg-white/90 px-2 py-1 rounded shadow-sm opacity-80 hover:opacity-100 transition-opacity">
+                                            <img 
+                                                src="https://ftstravels.com/cropped-logo-2.png" 
+                                                alt="FTS Travels" 
+                                                className="h-4 w-auto object-contain" 
+                                            />
+                                        </div>
                                     </div>
                                 </div>
                             ) : (
