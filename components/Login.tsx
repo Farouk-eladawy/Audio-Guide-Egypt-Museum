@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LanguageCode, TicketData } from '../types';
 import { TRANSLATIONS } from '../constants';
 import { verifyTicket, requestTicketRecovery } from '../services/authService';
+import { fetchAudioContent } from '../services/contentService'; // Import fetch service
 import { LanguageSelector } from './LanguageSelector';
 import { BackgroundSlideshow } from './BackgroundSlideshow';
 
@@ -16,6 +17,9 @@ export const Login: React.FC<Props> = ({ onLoginSuccess }) => {
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   
+  // Background Images State
+  const [bgImages, setBgImages] = useState<string[]>([]);
+  
   // Support / Recovery State
   const [showSupport, setShowSupport] = useState(false);
   const [recoveryInput, setRecoveryInput] = useState('');
@@ -24,6 +28,19 @@ export const Login: React.FC<Props> = ({ onLoginSuccess }) => {
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
   const isRTL = lang === LanguageCode.AR;
+
+  // Fetch Background Images on Mount
+  useEffect(() => {
+    const loadBackgrounds = async () => {
+      // This call is cached in the service, so it won't trigger double network requests
+      // when App.tsx calls it again later.
+      const response = await fetchAudioContent();
+      if (response.success && response.backgroundImages && response.backgroundImages.length > 0) {
+        setBgImages(response.backgroundImages);
+      }
+    };
+    loadBackgrounds();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,7 +115,7 @@ export const Login: React.FC<Props> = ({ onLoginSuccess }) => {
       className={`min-h-screen flex flex-col relative font-sans text-white overflow-x-hidden transition-all duration-300`}
       dir={isRTL ? 'rtl' : 'ltr'}
     >
-      <BackgroundSlideshow />
+      <BackgroundSlideshow images={bgImages} />
 
       {/* --- Header --- */}
       {/* Changed z-index from z-10 to z-50 to ensure language dropdown appears ABOVE the main content */}

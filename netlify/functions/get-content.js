@@ -1,8 +1,11 @@
 const Airtable = require('airtable');
 
 exports.handler = async (event, context) => {
+  // Performance: Allow browser caching for 5 minutes (300 seconds)
+  // This drastically reduces server functions invocations and speeds up navigation
   const headers = {
-    'Content-Type': 'application/json'
+    'Content-Type': 'application/json',
+    'Cache-Control': 'public, max-age=300, stale-while-revalidate=600'
   };
 
   if (event.httpMethod !== 'GET') {
@@ -37,16 +40,19 @@ exports.handler = async (event, context) => {
     records.forEach(record => {
       const fields = record.fields;
       
-      const rawAudio = fields['Audio URL'] || '';
-      const audioUrls = rawAudio.split(/[\n,]+/).map(u => u.trim()).filter(u => u.length > 0);
-
       const formatUrl = (url) => {
+        if (!url) return '';
         if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !url.includes('f_auto')) {
           return url.replace('/upload/', '/upload/f_auto,q_auto/');
         }
         return url;
       };
 
+      // 1. Audio Processing
+      const rawAudio = fields['Audio URL'] || '';
+      const audioUrls = rawAudio.split(/[\n,]+/).map(u => u.trim()).filter(u => u.length > 0);
+
+      // 2. Image Processing
       const rawImages = fields['Images'] || '';
       const imageUrls = typeof rawImages === 'string' 
         ? rawImages.split(/[\n,]+/)
@@ -55,13 +61,14 @@ exports.handler = async (event, context) => {
             .map(formatUrl)
         : []; 
 
-      // Extract Background Photos
+      // 3. Background Photos Extraction (From 'Background Photo Link' field)
       const rawBg = fields['Background Photo Link'] || '';
       if (rawBg) {
         const bgUrls = rawBg.split(/[\n,]+/)
           .map(u => u.trim())
           .filter(u => u.length > 0)
           .map(formatUrl);
+        // Add to global list
         globalBackgrounds.push(...bgUrls);
       }
 
@@ -82,12 +89,11 @@ exports.handler = async (event, context) => {
       const sectionTitleKey = fields['Section Title Key'] || sectionId || 'General';
       
       // DYNAMIC DISCOVERY: Use 'Tour Type' field directly as the key
-      // If 'Tour Type' is empty, default to 'General'
       const tourType = fields['Tour Type'] || 'General'; 
 
       // Initialize Tour entry if not exists
       if (!toursData[tourType]) {
-        toursData[tourType] = {}; // Intermediate object to map sections by ID
+        toursData[tourType] = {}; 
       }
 
       // Initialize Section entry within Tour if not exists
@@ -108,7 +114,7 @@ exports.handler = async (event, context) => {
       formattedTours[tourKey] = Object.values(toursData[tourKey]);
     });
 
-    // Remove duplicates from background images
+    // Remove duplicates from background images to ensure clean slideshow
     const uniqueBackgrounds = [...new Set(globalBackgrounds)];
 
     return {
