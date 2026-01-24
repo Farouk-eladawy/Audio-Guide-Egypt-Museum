@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { BackgroundSlideshow } from './components/BackgroundSlideshow';
 import { TicketData, LanguageCode, AudioTrack, AudioSection, ToursData } from './types';
 import { TRANSLATIONS } from './constants';
@@ -6,9 +6,6 @@ import { fetchAudioContent } from './services/contentService';
 import { translateToursData } from './services/translationService';
 import { verifyTicket } from './services/authService';
 import { Login } from './components/Login';
-
-// Lazy load heavy AI components
-const AIAssistant = React.lazy(() => import('./components/AIAssistant').then(module => ({ default: module.AIAssistant })));
 
 const App: React.FC = () => {
   // --- STATE ---
@@ -42,10 +39,6 @@ const App: React.FC = () => {
   const scriptContainerRef = useRef<HTMLDivElement>(null);
   const mediaContainerRef = useRef<HTMLDivElement>(null); // Ref for background image animation
   const touchStartY = useRef<number>(0);
-
-  // AI Script State
-  const [aiScript, setAiScript] = useState<string>('');
-  const [isGeneratingScript, setIsGeneratingScript] = useState(false);
 
   // Resume State
   const [showResumeModal, setShowResumeModal] = useState(false);
@@ -219,50 +212,6 @@ const App: React.FC = () => {
     return Math.min(index, uniqueImages.length - 1);
   }, [currentTime, duration, uniqueImages.length]);
 
-
-  // --- AI SCRIPT GENERATION / TRANSLATION ---
-  useEffect(() => {
-    const fetchScript = async () => {
-      if (!currentTrack) {
-        setAiScript('');
-        setIsScriptExpanded(false); 
-        return;
-      }
-
-      // Reset Media Container Styles when track changes
-      if (mediaContainerRef.current) {
-         mediaContainerRef.current.style.transform = 'none';
-         mediaContainerRef.current.style.opacity = '1';
-      }
-
-      if (currentTrack.description && currentTrack.description.trim().length > 5) {
-        setAiScript(currentTrack.description);
-        return;
-      }
-
-      setIsGeneratingScript(true);
-      setAiScript(''); 
-
-      try {
-        // Dynamic import to avoid bundling AI SDK in main chunk
-        const aiModule = await import('./services/aiService');
-        const script = await aiModule.generateArtifactScript(
-          currentTrack.title, 
-          currentTrack.category, 
-          language,
-          currentTrack.description 
-        );
-        setAiScript(script);
-      } catch (error) {
-        console.error("Failed to generate script", error);
-        setAiScript(currentTrack.description || "");
-      } finally {
-        setIsGeneratingScript(false);
-      }
-    };
-
-    fetchScript();
-  }, [currentTrack, language]);
 
   // Reset visual styles when script is collapsed
   useEffect(() => {
@@ -939,17 +888,12 @@ const App: React.FC = () => {
                         className="flex-1 overflow-y-auto custom-scrollbar p-6 lg:px-8 pb-32 scroll-smooth bg-black/20 touch-pan-y"
                     >
                          <div className="prose prose-invert prose-lg max-w-none text-gray-200 leading-relaxed">
-                            {isGeneratingScript ? (
-                                <div className="flex items-center gap-3 text-gold-300 animate-pulse mt-4 p-5 bg-gold-900/20 rounded-xl border border-gold-500/20">
-                                    <span className="text-2xl">✨</span>
-                                    <span className="font-medium">{language === LanguageCode.AR ? 'جاري تحضير النص الصوتي...' : 'Preparing audio script...'}</span>
-                                </div>
-                            ) : aiScript ? (
+                            {currentTrack.description ? (
                                 <div className="mt-2">
                                     <h3 className="text-gold-400 font-bold uppercase text-xs tracking-wider mb-4 border-b border-white/10 pb-2">
                                         {t.script}
                                     </h3>
-                                    <p className="whitespace-pre-line leading-relaxed text-lg">{aiScript}</p>
+                                    <p className="whitespace-pre-line leading-relaxed text-lg">{currentTrack.description}</p>
                                     <div className="flex items-center gap-2 mt-8 text-xs text-gray-500 pt-4 border-t border-white/10">
                                         <span className="text-gold-500 text-xs uppercase tracking-widest font-semibold mr-2">Powered By</span>
                                         <div className="bg-white/90 px-2 py-1 rounded shadow-sm opacity-80 hover:opacity-100 transition-opacity">
@@ -1027,12 +971,6 @@ const App: React.FC = () => {
               </div>
           </div>
       )}
-
-      {/* --- AI Assistant Modal (Lazy Loaded) --- */}
-      {/* We only render the Suspense fallback when the user actually interacts or the component needs to show */}
-      <Suspense fallback={null}>
-         <AIAssistant lang={language} />
-      </Suspense>
 
     </div>
   );

@@ -12,7 +12,6 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks: {
             'vendor-react': ['react', 'react-dom'],
-            'vendor-utils': ['@google/genai'], // Separate AI SDK to avoid blocking main thread
           }
         }
       }
