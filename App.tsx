@@ -731,31 +731,33 @@ const App: React.FC = () => {
                         />
                      ))}
 
-                     {/* Foreground Main Image (Shows content fully) */}
-                     {uniqueImages.length > 0 ? (
-                        uniqueImages.map((img, idx) => (
-                        <img 
-                            key={idx}
-                            src={img} 
-                            loading={idx === activeImageIndex ? "eager" : "lazy"}
-                            className={`
-                                absolute inset-0 w-full h-full object-contain z-10
-                                transition-opacity duration-700 ease-in-out drop-shadow-2xl
-                                ${idx === activeImageIndex ? 'opacity-100' : 'opacity-0'}
-                            `}
-                            alt="Artifact" 
-                        />
-                        ))
-                    ) : (
-                        <img 
-                            src={'https://placehold.co/800x600/1a1a1a/D4AF37/png?text=Audio+Guide'} 
-                            className="w-full h-full object-cover opacity-50"
-                            alt="Artifact" 
-                        />
-                    )}
+                     {/* Foreground Main Image (Wrapped to avoid overlap with controls on mobile) */}
+                     <div className="absolute top-0 left-0 right-0 bottom-[280px] lg:bottom-0 z-10 p-4 lg:p-0 flex items-center justify-center">
+                         {uniqueImages.length > 0 ? (
+                            uniqueImages.map((img, idx) => (
+                            <img 
+                                key={idx}
+                                src={img} 
+                                loading={idx === activeImageIndex ? "eager" : "lazy"}
+                                className={`
+                                    absolute inset-0 w-full h-full object-contain
+                                    transition-opacity duration-700 ease-in-out drop-shadow-2xl
+                                    ${idx === activeImageIndex ? 'opacity-100' : 'opacity-0'}
+                                `}
+                                alt="Artifact" 
+                            />
+                            ))
+                        ) : (
+                            <img 
+                                src={'https://placehold.co/800x600/1a1a1a/D4AF37/png?text=Audio+Guide'} 
+                                className="w-full h-full object-contain opacity-50"
+                                alt="Artifact" 
+                            />
+                        )}
+                     </div>
                     
-                    {/* Gradient Overlay for Text Readability */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none z-20" />
+                    {/* Subtle Gradient Overlay for ambiance */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none z-20" />
                 </div>
 
                 {/* 2. INTERACTIVE LAYER (Script Sheet) */}
