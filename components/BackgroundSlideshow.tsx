@@ -23,7 +23,7 @@ export const BackgroundSlideshow: React.FC<Props> = ({ images }) => {
   // Use provided images if available, otherwise use defaults
   const displayImages = images && images.length > 0 ? images : DEFAULT_IMAGES;
 
-  // Preload the next image whenever 'current' changes.
+  // Performance: Preload the next image whenever 'current' changes.
   // This ensures the asset is fetched while the current one is displayed, 
   // preventing white flashes during the transition.
   useEffect(() => {
@@ -70,7 +70,7 @@ export const BackgroundSlideshow: React.FC<Props> = ({ images }) => {
               opacity: index === current ? 1 : 0,
               transform: index === current ? 'scale(1.05)' : 'scale(1)',
               transition: 'opacity 2s ease-in-out, transform 10s ease-out',
-              willChange: 'opacity, transform', // GPU hint
+              willChange: 'opacity, transform', // GPU hint optimization
               pointerEvents: 'none'
             }}
           />
