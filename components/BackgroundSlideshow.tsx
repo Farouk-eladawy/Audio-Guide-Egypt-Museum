@@ -23,9 +23,18 @@ export const BackgroundSlideshow: React.FC<Props> = ({ images }) => {
   // Use provided images if available, otherwise use defaults
   const displayImages = images && images.length > 0 ? images : DEFAULT_IMAGES;
 
+  // Preload the next image whenever 'current' changes.
+  // This ensures the asset is fetched while the current one is displayed, 
+  // preventing white flashes during the transition.
+  useEffect(() => {
+    if (displayImages.length <= 1) return;
+    const nextIndex = (current + 1) % displayImages.length;
+    const img = new Image();
+    img.src = displayImages[nextIndex];
+  }, [current, displayImages]);
+
   useEffect(() => {
     // Reset current index to 0 when the source of images changes 
-    // (e.g., from default to Airtable fetched)
     setCurrent(0);
   }, [displayImages.length]); // Depend on length change to detect array swap
 
@@ -35,16 +44,7 @@ export const BackgroundSlideshow: React.FC<Props> = ({ images }) => {
     const intervalTime = 5000;
     
     const timer = setInterval(() => {
-      setCurrent((prev) => {
-        const nextIndex = (prev + 1) % displayImages.length;
-        
-        // Performance: Preload the next image shortly before displaying
-        // to prevent white flashes or loading spinners during transition
-        const img = new Image();
-        img.src = displayImages[nextIndex];
-        
-        return nextIndex;
-      });
+      setCurrent((prev) => (prev + 1) % displayImages.length);
     }, intervalTime);
 
     return () => clearInterval(timer);
@@ -52,26 +52,32 @@ export const BackgroundSlideshow: React.FC<Props> = ({ images }) => {
 
   return (
     <div className="fixed inset-0 z-0 overflow-hidden bg-black">
-      {displayImages.map((src, index) => (
-        <img
-          key={`${src}-${index}`}
-          src={src}
-          alt="Egypt Historical Site"
-          // Performance: Eager load the first image for LCP
-          // Lazy load the rest to save bandwidth
-          loading={index === 0 ? "eager" : "lazy"}
-          fetchPriority={index === 0 ? "high" : "auto"}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-[2000ms] ease-in-out`}
-          style={{ 
-            opacity: index === current ? 1 : 0,
-            transform: index === current ? 'scale(1.05)' : 'scale(1)',
-            transition: 'opacity 2s ease-in-out, transform 10s ease-out',
-            willChange: 'opacity, transform' // GPU hint
-          }}
-        />
-      ))}
+      {displayImages.map((src, index) => {
+        // Eager load the current image and the next one to ensure smooth transition.
+        // Lazy load others to save bandwidth.
+        const isEager = index === current || index === (current + 1) % displayImages.length;
+        
+        return (
+          <img
+            key={`${src}-${index}`}
+            src={src}
+            alt="Egypt Historical Site"
+            // Dynamic loading attribute based on proximity to current index
+            loading={isEager ? "eager" : "lazy"}
+            fetchPriority={index === current ? "high" : "auto"}
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-[2000ms] ease-in-out`}
+            style={{ 
+              opacity: index === current ? 1 : 0,
+              transform: index === current ? 'scale(1.05)' : 'scale(1)',
+              transition: 'opacity 2s ease-in-out, transform 10s ease-out',
+              willChange: 'opacity, transform', // GPU hint
+              pointerEvents: 'none'
+            }}
+          />
+        );
+      })}
       {/* Overlay to ensure text readability */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-[3px]" />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-[3px] pointer-events-none" />
     </div>
   );
 };
