@@ -152,17 +152,41 @@ const App: React.FC = () => {
     loadContent();
   }, [language, authStatus]);
 
-  // --- COMPUTED CONTENT (Flattened & Filtered) ---
+  // --- COMPUTED CONTENT (SMART FILTERING) ---
   const allowedTours = useMemo<ToursData>(() => {
-    if (!ticket) return {};
+    if (!ticket || !toursContent) return {};
+    
     const filtered: ToursData = {};
-    // Filter tours based on ticket permissions
+    const userType = (ticket.tourType || 'Both').toLowerCase();
+    
+    // Iterate through all available content and only keep what matches the ticket
+    // This makes the UI cleaner and faster by removing irrelevant sections
     Object.keys(toursContent).forEach(key => {
-        const type = ticket.tourType || 'Both';
-        if (type === 'Both' || type.toLowerCase() === key.toLowerCase()) {
+        const contentKey = key.toLowerCase();
+        
+        // Logic: 
+        // 1. If ticket is 'both', show everything.
+        // 2. If ticket is 'museum', show keys containing 'museum'.
+        // 3. If ticket is 'citadel', show keys containing 'citadel'.
+        
+        let isAllowed = false;
+        
+        if (userType === 'both' || userType === '') {
+            isAllowed = true;
+        } else if (userType.includes('museum') && contentKey.includes('museum')) {
+            isAllowed = true;
+        } else if (userType.includes('citadel') && contentKey.includes('citadel')) {
+            isAllowed = true;
+        } else if (contentKey.includes('general')) {
+             // Always allow 'General' sections if they exist
+             isAllowed = true;
+        }
+
+        if (isAllowed) {
             filtered[key] = toursContent[key];
         }
     });
+    
     return filtered;
   }, [toursContent, ticket]);
 
@@ -394,31 +418,6 @@ const App: React.FC = () => {
   const handlePlayNext = () => nextTrack && setCurrentTrack(nextTrack);
   const handlePlayPrev = () => prevTrack && setCurrentTrack(prevTrack);
   
-  // Previous Section Logic
-  const prevSectionFirstTrack = useMemo(() => {
-    if (!currentTrack || Object.keys(allowedTours).length === 0) return null;
-    
-    const allSections: AudioSection[] = [];
-    Object.values(allowedTours).forEach(sections => allSections.push(...sections));
-    
-    const currentSectionIndex = allSections.findIndex(section => 
-        section.tracks.some(t => t.id === currentTrack.id)
-    );
-    
-    if (currentSectionIndex > 0) {
-        const prevSection = allSections[currentSectionIndex - 1];
-        return prevSection.tracks.length > 0 ? prevSection.tracks[0] : null;
-    }
-    
-    return null;
-  }, [currentTrack, allowedTours]);
-
-  const handlePlayPrevSection = () => {
-     if (prevSectionFirstTrack) {
-         setCurrentTrack(prevSectionFirstTrack);
-     }
-  };
-  
   const handleResume = () => {
     if (savedState) {
       const track = allTracks.find(t => t.id === savedState.trackId);
@@ -557,7 +556,13 @@ const App: React.FC = () => {
 
             {/* Added top margin to clear the absolute elements on mobile */}
             <h2 className="text-gold-400 font-bold uppercase text-xs tracking-wider mb-1 mt-12 lg:mt-0">{t.welcomeTitle}</h2>
-            <h1 className="text-xl font-bold text-white">{t.serviceAudio}</h1>
+            
+            {/* Dynamic Title based on Tour Type */}
+            <h1 className="text-xl font-bold text-white">
+                {ticket?.tourType === 'Museum' ? t.museum : 
+                 ticket?.tourType === 'Citadel' ? t.citadel : 
+                 t.serviceAudio}
+            </h1>
          </div>
          
          {/* Resume Modal */}

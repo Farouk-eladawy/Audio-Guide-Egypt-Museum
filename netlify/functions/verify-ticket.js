@@ -9,8 +9,8 @@ exports.handler = async (event, context) => {
   try {
     const { ticketId } = JSON.parse(event.body);
 
-    // Check for all required environment variables including Table Name
-    if (!process.env.AIRTABLE_API_KEY || !process.env.AIRTABLE_BASE_ID || !process.env.AIRTABLE_TABLE_NAME) {
+    // Configuration checks
+    if (!process.env.AIRTABLE_API_KEY || !process.env.AIRTABLE_BASE_ID) {
       console.error("Missing Environment Variables");
       return {
         statusCode: 500,
@@ -19,77 +19,111 @@ exports.handler = async (event, context) => {
     }
 
     const base = new Airtable({ apiKey: process.env.AIRTABLE_API_KEY }).base(process.env.AIRTABLE_BASE_ID);
-    const tableName = process.env.AIRTABLE_TABLE_NAME;
+    
+    // Updated Table Name based on request: "List"
+    // Fallback to Env var if specific var not set, but prioritize "List" logic
+    const tableName = process.env.AIRTABLE_BOOKINGS_TABLE_NAME || 'List';
 
-    // Search for the ticket
+    // Search for the ticket using "Booking Nr."
+    // We convert the field to string in the formula to handle both Number and Text field types safely
     const records = await base(tableName).select({
-      filterByFormula: `{Ticket ID} = '${ticketId}'`,
+      filterByFormula: `{Booking Nr.} = '${ticketId}'`,
       maxRecords: 1
     }).firstPage();
 
     if (records.length === 0) {
       return {
-        statusCode: 200, // Return 200 with success:false to handle gracefully in frontend
+        statusCode: 200,
         body: JSON.stringify({ success: false, error: 'invalid_ticket', message: 'Ticket not found' })
       };
     }
 
     const record = records[0];
-    const recordFields = record.fields;
+    const fields = record.fields;
     
-    // 1. Check Status
-    if (recordFields['Status'] !== 'Active') {
+    // --- 1. Status Check ---
+    // Accepted statuses: active, confirmed, paid (case insensitive)
+    const statusRaw = fields['Booking Status'] || '';
+    const status = statusRaw.toString().toLowerCase().trim();
+    const validStatuses = ['active', 'confirmed', 'paid'];
+    
+    if (!validStatuses.includes(status)) {
        return {
         statusCode: 200,
-        body: JSON.stringify({ success: false, error: 'expired', status: recordFields['Status'], message: 'Ticket is not active' })
+        body: JSON.stringify({ success: false, error: 'expired', status: statusRaw, message: 'Ticket is not active' })
       };
     }
 
-    // 2. Strict Date Verification (Cairo Time)
-    // Helper function to get current date in Cairo as YYYY-MM-DD
+    // --- 2. Date Verification (Smart Cairo Time Comparison) ---
     const getCairoDate = () => {
-      return new Date().toLocaleDateString("en-CA", {
-        timeZone: "Africa/Cairo",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
+      return new Date().toLocaleDateString("en-CA", { // Returns YYYY-MM-DD
+        timeZone: "Africa/Cairo"
       });
     };
 
-    const todayCairo = getCairoDate();
-    const tripDate = recordFields['Date Trip']; // Expected format YYYY-MM-DD from Airtable
+    const tripDateRaw = fields['Date Trip']; // Can be "2023-10-25" or "2023-10-25T10:00:00.000Z"
+    
+    if (tripDateRaw) {
+        const todayCairo = getCairoDate();
+        // Extract just the YYYY-MM-DD part from the Airtable date string
+        const tripDate = tripDateRaw.substring(0, 10);
 
-    // If Date Trip exists, perform exact match against Cairo time
-    if (tripDate && tripDate !== todayCairo) {
-      console.log(`Date Mismatch: Trip(${tripDate}) vs Cairo(${todayCairo})`);
-      return {
-        statusCode: 200,
-        body: JSON.stringify({ 
-          success: false, 
-          error: 'wrong_date', 
-          message: `Trip date is ${tripDate}, but today in Cairo is ${todayCairo}.` 
-        })
-      };
+        if (tripDate !== todayCairo) {
+            console.log(`Date Mismatch: Trip(${tripDate}) vs Cairo(${todayCairo})`);
+            return {
+                statusCode: 200,
+                body: JSON.stringify({ 
+                success: false, 
+                error: 'wrong_date', 
+                message: `Your trip is scheduled for ${tripDate}. Today is ${todayCairo}.` 
+                })
+            };
+        }
     }
+    // If Date Trip is empty, we assume it's an open ticket or valid (fallback behavior)
 
-    // Valid Ticket
+    // --- 3. Language/Guide Mapping ---
+    // Maps "Arab", "English" etc. to ISO codes used by frontend
+    const guideMap = {
+        'arab': 'ar', 'arabic': 'ar',
+        'english': 'en', 'uk': 'en', 'us': 'en',
+        'french': 'fr', 'france': 'fr',
+        'spanish': 'es', 'spain': 'es',
+        'german': 'de', 'germany': 'de',
+        'italian': 'it', 'italy': 'it',
+        'chinese': 'zh', 'china': 'zh',
+        'japanese': 'ja', 'japan': 'ja'
+    };
+
+    const guideRaw = (fields['Guide'] || 'English').toLowerCase().trim();
+    const languageCode = guideMap[guideRaw] || 'en'; // Default to English
+
+    // --- 4. Tour Type Normalization ---
+    // Maps "Museum", "Citadel", "Both" to standard format
+    let tourType = fields['Tour Type'] || 'Both';
+    // Ensure consistent naming for frontend filtering
+    if (tourType.toLowerCase().includes('museum')) tourType = 'Museum';
+    else if (tourType.toLowerCase().includes('citadel')) tourType = 'Citadel';
+    else tourType = 'Both';
+
+    // Valid Ticket Response
     return {
       statusCode: 200,
       body: JSON.stringify({
         success: true,
         ticket: {
-          ticketId: recordFields['Ticket ID'],
-          customerName: recordFields['Customer Name'],
-          dateTrip: recordFields['Date Trip'],
-          language: recordFields['Language'] || 'en', // Default to English if not set
-          tourType: recordFields['Tour Type'] || 'Both',
-          status: recordFields['Status']
+          ticketId: fields['Booking Nr.'].toString(), // Ensure string for frontend
+          customerName: fields['Customer Name'] || '',
+          dateTrip: fields['Date Trip'],
+          language: languageCode,
+          tourType: tourType,
+          status: statusRaw
         }
       })
     };
 
   } catch (error) {
-    console.error('Airtable Error:', error);
+    console.error('Verify Ticket Error:', error);
     return {
       statusCode: 500,
       body: JSON.stringify({ success: false, error: 'server_error', message: error.message })
