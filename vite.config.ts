@@ -8,6 +8,14 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     build: {
       outDir: 'dist',
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'vendor-react': ['react', 'react-dom'],
+            'vendor-utils': ['@google/genai'], // Separate AI SDK to avoid blocking main thread
+          }
+        }
+      }
     },
     define: {
       'process.env.API_KEY': JSON.stringify(env.API_KEY)

@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { BackgroundSlideshow } from './components/BackgroundSlideshow';
 import { TicketData, LanguageCode, AudioTrack, AudioSection, ToursData } from './types';
 import { TRANSLATIONS } from './constants';
 import { fetchAudioContent } from './services/contentService';
 import { translateToursData } from './services/translationService';
 import { verifyTicket } from './services/authService';
-import { generateArtifactScript } from './services/aiService';
 import { Login } from './components/Login';
+
+// Lazy load heavy AI components
+const AIAssistant = React.lazy(() => import('./components/AIAssistant').then(module => ({ default: module.AIAssistant })));
 
 const App: React.FC = () => {
   // --- STATE ---
@@ -242,7 +244,9 @@ const App: React.FC = () => {
       setAiScript(''); 
 
       try {
-        const script = await generateArtifactScript(
+        // Dynamic import to avoid bundling AI SDK in main chunk
+        const aiModule = await import('./services/aiService');
+        const script = await aiModule.generateArtifactScript(
           currentTrack.title, 
           currentTrack.category, 
           language,
@@ -412,8 +416,15 @@ const App: React.FC = () => {
 
   const nextTrack = getAdjacentTrack('next');
   const prevTrack = getAdjacentTrack('prev');
-  const nextTrackImage = nextTrack?.images?.[0] || 'https://placehold.co/100x100/333/gold/png?text=Next';
-  const prevTrackImage = prevTrack?.images?.[0] || 'https://placehold.co/100x100/333/gold/png?text=Prev';
+  // Optimize: Use small images for preview controls
+  const getPreviewImage = (track: AudioTrack | null) => {
+      if (!track?.images?.[0]) return 'https://placehold.co/100x100/333/gold/png?text=Audio';
+      // If cloudinary, request small thumbnail
+      if (track.images[0].includes('cloudinary')) return track.images[0].replace('f_auto,q_auto', 'f_auto,q_auto,w_100');
+      return track.images[0];
+  }
+  const nextTrackImage = getPreviewImage(nextTrack);
+  const prevTrackImage = getPreviewImage(prevTrack);
 
   const handlePlayNext = () => nextTrack && setCurrentTrack(nextTrack);
   const handlePlayPrev = () => prevTrack && setCurrentTrack(prevTrack);
@@ -633,6 +644,8 @@ const App: React.FC = () => {
                     src="https://ftstravels.com/cropped-logo-2.png" 
                     alt="FTS Travels" 
                     className="h-6 w-auto object-contain" 
+                    width="auto"
+                    height="24"
                 />
              </div>
          </div>
@@ -646,7 +659,7 @@ const App: React.FC = () => {
                 >
                     <div className="relative w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center overflow-hidden border border-gold-500/50">
                          {currentTrack.images && currentTrack.images.length > 0 ? (
-                             <img src={currentTrack.images[0]} alt="" className="w-full h-full object-cover" />
+                             <img src={getPreviewImage(currentTrack)} alt="" className="w-full h-full object-cover" width="40" height="40" />
                          ) : (
                              <div className={`w-3 h-3 rounded-full ${isPlaying ? 'bg-green-500 animate-pulse' : 'bg-gold-500'}`} />
                          )}
@@ -720,7 +733,7 @@ const App: React.FC = () => {
                      {uniqueImages.length > 0 && uniqueImages.map((img, idx) => (
                         <img 
                             key={`bg-${idx}`}
-                            src={img}
+                            src={img.includes('cloudinary') ? img.replace('f_auto,q_auto', 'f_auto,q_10,w_100,e_blur:1000') : img} // Heavy optimize blur
                             aria-hidden="true"
                             className={`
                                 absolute inset-0 w-full h-full object-cover blur-3xl scale-125 brightness-50
@@ -1014,6 +1027,13 @@ const App: React.FC = () => {
               </div>
           </div>
       )}
+
+      {/* --- AI Assistant Modal (Lazy Loaded) --- */}
+      {/* We only render the Suspense fallback when the user actually interacts or the component needs to show */}
+      <Suspense fallback={null}>
+         <AIAssistant lang={language} />
+      </Suspense>
+
     </div>
   );
 };
