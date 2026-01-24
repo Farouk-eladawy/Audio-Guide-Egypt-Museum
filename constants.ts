@@ -2,7 +2,7 @@ import { LanguageCode, AudioSection, TranslationMap } from './types';
 
 export const TRANSLATIONS: TranslationMap = {
   ar: {
-    welcomeTitle: "المتحف المصري والقلعة",
+    welcomeTitle: "الدليل الصوتي للمتحف المصري الكبير",
     welcomeSubtitle: "رحلة عبر التاريخ بصوت الحاضر",
     loginPrompt: "رقم التذكرة",
     ticketPlaceholder: "TKT-XXXXX",
@@ -13,13 +13,13 @@ export const TRANSLATIONS: TranslationMap = {
     serviceAudio: "جولات صوتية",
     serviceAudioDesc: "شرح تفصيلي لأكثر من ١٠٠ قطعة أثرية.",
     serviceMap: "خريطة تفاعلية",
-    serviceMapDesc: "تنقل بسهولة داخل المتحف والقلعة.",
+    serviceMapDesc: "تنقل بسهولة داخل المتحف.",
     serviceHistory: "تاريخ عميق",
     serviceHistoryDesc: "معلومات موثقة من خبراء الآثار.",
     errorInvalidTicket: "رقم التذكرة غير صحيح",
     errorWrongDate: "تاريخ رحلتك ليس اليوم",
     errorExpired: "التذكرة منتهية أو مستخدمة",
-    museum: "المتحف المصري",
+    museum: "المتحف المصري الكبير",
     citadel: "القلعة",
     nowPlaying: "الآن يُشغل",
     station: "المحطة",
@@ -58,7 +58,7 @@ export const TRANSLATIONS: TranslationMap = {
     close: "إغلاق"
   },
   en: {
-    welcomeTitle: "Egyptian Museum & Citadel",
+    welcomeTitle: "Grand Egyptian Museum Audio Guide",
     welcomeSubtitle: "A Journey Through History",
     loginPrompt: "Ticket ID",
     ticketPlaceholder: "TKT-XXXXX",
@@ -75,7 +75,7 @@ export const TRANSLATIONS: TranslationMap = {
     errorInvalidTicket: "Invalid ticket ID",
     errorWrongDate: "Your trip date is not today",
     errorExpired: "Ticket expired or already used",
-    museum: "Egyptian Museum",
+    museum: "Grand Egyptian Museum",
     citadel: "The Citadel",
     nowPlaying: "Now Playing",
     station: "Station",
@@ -114,7 +114,7 @@ export const TRANSLATIONS: TranslationMap = {
     close: "Close"
   },
   fr: {
-    welcomeTitle: "Musée Égyptien et Citadelle",
+    welcomeTitle: "Guide Audio du Grand Musée Égyptien",
     welcomeSubtitle: "Un voyage à travers l'histoire",
     loginPrompt: "Numéro de ticket",
     ticketPlaceholder: "TKT-XXXXX",
@@ -131,7 +131,7 @@ export const TRANSLATIONS: TranslationMap = {
     errorInvalidTicket: "Numéro de ticket invalide",
     errorWrongDate: "Votre date de voyage n'est pas aujourd'hui",
     errorExpired: "Ticket expiré ou déjà utilisé",
-    museum: "Musée Égyptien",
+    museum: "Grand Musée Égyptien",
     citadel: "La Citadelle",
     nowPlaying: "En Cours",
     station: "Station",
@@ -170,7 +170,7 @@ export const TRANSLATIONS: TranslationMap = {
     close: "Fermer"
   },
   es: {
-    welcomeTitle: "Museo Egipcio y Ciudadela",
+    welcomeTitle: "Audioguía del Gran Museo Egipcio",
     welcomeSubtitle: "Un viaje a través de la historia",
     loginPrompt: "ID del Boleto",
     ticketPlaceholder: "TKT-XXXXX",
@@ -187,7 +187,7 @@ export const TRANSLATIONS: TranslationMap = {
     errorInvalidTicket: "ID de boleto inválido",
     errorWrongDate: "La fecha de su viaje no es hoy",
     errorExpired: "Boleto caducado o ya usado",
-    museum: "Museo Egipcio",
+    museum: "Gran Museo Egipcio",
     citadel: "La Ciudadela",
     nowPlaying: "Reproduciendo",
     station: "Estación",
@@ -226,7 +226,7 @@ export const TRANSLATIONS: TranslationMap = {
     close: "Cerrar"
   },
   de: {
-    welcomeTitle: "Ägyptisches Museum & Zitadelle",
+    welcomeTitle: "Audioguide Großes Ägyptisches Museum",
     welcomeSubtitle: "Eine Reise durch die Geschichte",
     loginPrompt: "Ticket-ID",
     ticketPlaceholder: "TKT-XXXXX",
@@ -243,7 +243,7 @@ export const TRANSLATIONS: TranslationMap = {
     errorInvalidTicket: "Ungültige Ticket-ID",
     errorWrongDate: "Ihr Reisedatum ist nicht heute",
     errorExpired: "Ticket abgelaufen oder bereits benutzt",
-    museum: "Ägyptisches Museum",
+    museum: "Großes Ägyptisches Museum",
     citadel: "Die Zitadelle",
     nowPlaying: "Läuft gerade",
     station: "Station",
@@ -282,7 +282,7 @@ export const TRANSLATIONS: TranslationMap = {
     close: "Schließen"
   },
   it: {
-    welcomeTitle: "Museo Egizio e Cittadella",
+    welcomeTitle: "Audioguida del Grande Museo Egizio",
     welcomeSubtitle: "Un viaggio attraverso la storia",
     loginPrompt: "ID Biglietto",
     ticketPlaceholder: "TKT-XXXXX",
@@ -299,7 +299,7 @@ export const TRANSLATIONS: TranslationMap = {
     errorInvalidTicket: "ID biglietto non valido",
     errorWrongDate: "La data del viaggio non è oggi",
     errorExpired: "Biglietto scaduto o già utilizzato",
-    museum: "Museo Egizio",
+    museum: "Grande Museo Egizio",
     citadel: "La Cittadella",
     nowPlaying: "In riproduzione",
     station: "Stazione",
@@ -338,7 +338,7 @@ export const TRANSLATIONS: TranslationMap = {
     close: "Chiudi"
   },
   zh: {
-    welcomeTitle: "埃及博物馆与城堡",
+    welcomeTitle: "大埃及博物馆语音导览",
     welcomeSubtitle: "穿越历史的旅程",
     loginPrompt: "票务 ID",
     ticketPlaceholder: "TKT-XXXXX",
@@ -355,7 +355,7 @@ export const TRANSLATIONS: TranslationMap = {
     errorInvalidTicket: "无效的票务 ID",
     errorWrongDate: "您的行程日期不是今天",
     errorExpired: "票已过期或已使用",
-    museum: "埃及博物馆",
+    museum: "大埃及博物馆",
     citadel: "城堡",
     nowPlaying: "正在播放",
     station: "站点",
@@ -394,7 +394,7 @@ export const TRANSLATIONS: TranslationMap = {
     close: "关闭"
   },
   ja: {
-    welcomeTitle: "エジプト博物館とシタデル",
+    welcomeTitle: "大エジプト博物館音声ガイド",
     welcomeSubtitle: "歴史を巡る旅",
     loginPrompt: "チケットID",
     ticketPlaceholder: "TKT-XXXXX",
@@ -411,7 +411,7 @@ export const TRANSLATIONS: TranslationMap = {
     errorInvalidTicket: "無効なチケットID",
     errorWrongDate: "旅行日が今日ではありません",
     errorExpired: "チケットの期限切れ、または使用済み",
-    museum: "エジプト博物館",
+    museum: "大エジプト博物館",
     citadel: "シタデル",
     nowPlaying: "再生中",
     station: "ステーション",

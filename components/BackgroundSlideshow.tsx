@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 
-// Reliable high-quality images from Unsplash with WebP format for performance
+// Reliable high-quality images from Unsplash representing the Grand Egyptian Museum and Pharaonic Heritage
 // Used as initial placeholder until Airtable data loads
 const DEFAULT_IMAGES = [
-  "https://images.unsplash.com/photo-1539650116455-8efdbcc6cd8f?q=80&w=1920&auto=format&fit=crop&fm=webp",
-  "https://images.unsplash.com/photo-1590845947698-8924d7409b56?q=80&w=1920&auto=format&fit=crop&fm=webp",
-  "https://images.unsplash.com/photo-1568684333877-4d39f2c871c9?q=80&w=1920&auto=format&fit=crop&fm=webp",
-  "https://images.unsplash.com/photo-1546271876-af603c72569f?q=80&w=1920&auto=format&fit=crop&fm=webp",
-  "https://images.unsplash.com/photo-1669280677579-242250262149?q=80&w=1920&auto=format&fit=crop&fm=webp"
+  // Statue of Ramses II (Iconic GEM Entrance)
+  "https://images.unsplash.com/photo-1565060169308-3e4e963b6d43?q=80&w=1920&auto=format&fit=crop&fm=webp",
+  // Great Pyramids (Giza Plateau Context)
+  "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?q=80&w=1920&auto=format&fit=crop&fm=webp",
+  // Temple Columns (Representative of Egyptian Halls)
+  "https://images.unsplash.com/photo-1566993164-972175990267?q=80&w=1920&auto=format&fit=crop&fm=webp",
+  // Golden Artifacts/Mask (Tutankhamun Context)
+  "https://images.unsplash.com/photo-1544414349-3424d27195c6?q=80&w=1920&auto=format&fit=crop&fm=webp"
 ];
 
 interface Props {

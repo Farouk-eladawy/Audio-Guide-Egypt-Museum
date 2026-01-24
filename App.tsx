@@ -716,6 +716,22 @@ const App: React.FC = () => {
                         will-change-transform transform-gpu
                     `}
                 >
+                     {/* Background Blur Layer (Fills empty space) */}
+                     {uniqueImages.length > 0 && uniqueImages.map((img, idx) => (
+                        <img 
+                            key={`bg-${idx}`}
+                            src={img}
+                            aria-hidden="true"
+                            className={`
+                                absolute inset-0 w-full h-full object-cover blur-3xl scale-125 brightness-50
+                                transition-opacity duration-700 ease-in-out
+                                ${idx === activeImageIndex ? 'opacity-100' : 'opacity-0'}
+                            `}
+                            alt="" 
+                        />
+                     ))}
+
+                     {/* Foreground Main Image (Shows content fully) */}
                      {uniqueImages.length > 0 ? (
                         uniqueImages.map((img, idx) => (
                         <img 
@@ -723,8 +739,8 @@ const App: React.FC = () => {
                             src={img} 
                             loading={idx === activeImageIndex ? "eager" : "lazy"}
                             className={`
-                                absolute inset-0 w-full h-full object-contain 
-                                transition-opacity duration-700 ease-in-out
+                                absolute inset-0 w-full h-full object-contain z-10
+                                transition-opacity duration-700 ease-in-out drop-shadow-2xl
                                 ${idx === activeImageIndex ? 'opacity-100' : 'opacity-0'}
                             `}
                             alt="Artifact" 
@@ -733,11 +749,13 @@ const App: React.FC = () => {
                     ) : (
                         <img 
                             src={'https://placehold.co/800x600/1a1a1a/D4AF37/png?text=Audio+Guide'} 
-                            className="w-full h-full object-contain"
+                            className="w-full h-full object-cover opacity-50"
                             alt="Artifact" 
                         />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none" />
+                    
+                    {/* Gradient Overlay for Text Readability */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none z-20" />
                 </div>
 
                 {/* 2. INTERACTIVE LAYER (Script Sheet) */}
