@@ -56,7 +56,19 @@ const App: React.FC = () => {
   useEffect(() => {
     const initAuth = async () => {
         const params = new URLSearchParams(window.location.search);
-        let ticketId = params.get('ticketId');
+        let ticketId = params.get('ticketId') || params.get('GM/ticketId');
+        
+        // Scan for keys ending with /ticketId or ticketid for extra resilience
+        let hasTicketInUrl = !!params.get('ticketId') || !!params.get('GM/ticketId');
+        if (!ticketId) {
+            for (const [key, value] of params.entries()) {
+                if (key.toLowerCase() === 'ticketid' || key.toLowerCase().endsWith('/ticketid')) {
+                    ticketId = value;
+                    hasTicketInUrl = true;
+                    break;
+                }
+            }
+        }
 
         // PWA / App Mode: If no URL param, check LocalStorage
         if (!ticketId) {
@@ -83,7 +95,7 @@ const App: React.FC = () => {
                 setAuthStatus('valid');
             } else {
                 // If stored ticket is invalid/expired, clear it so user sees Login screen next time
-                if (!params.get('ticketId')) {
+                if (!hasTicketInUrl) {
                     localStorage.removeItem('egypt_guide_ticket_id');
                     setAuthStatus('no_ticket'); // Show login screen
                 } else {
@@ -111,7 +123,7 @@ const App: React.FC = () => {
       localStorage.setItem('egypt_guide_ticket_id', newTicket.ticketId);
       
       // Update URL cleanly without reload (optional, improves shareability)
-      const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?ticketId=' + newTicket.ticketId;
+      const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?GM/ticketId=' + newTicket.ticketId;
       window.history.pushState({path: newUrl}, '', newUrl);
   };
 
