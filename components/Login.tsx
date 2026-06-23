@@ -5,6 +5,7 @@ import { verifyTicket, requestTicketRecovery } from '../services/authService';
 import { fetchAudioContent } from '../services/contentService'; // Import fetch service
 import { LanguageSelector } from './LanguageSelector';
 import { BackgroundSlideshow } from './BackgroundSlideshow';
+import { SystemGuide } from './SystemGuide';
 
 interface Props {
   onLoginSuccess: (ticket: TicketData, lang: LanguageCode) => void;
@@ -16,6 +17,7 @@ export const Login: React.FC<Props> = ({ onLoginSuccess }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   
   // Background Images State
   const [bgImages, setBgImages] = useState<string[]>([]);
@@ -119,7 +121,7 @@ export const Login: React.FC<Props> = ({ onLoginSuccess }) => {
 
       {/* --- Header --- */}
       {/* Changed z-index from z-10 to z-50 to ensure language dropdown appears ABOVE the main content */}
-      <header className="relative z-50 w-full p-6 flex justify-between items-center">
+      <header className="relative z-50 w-full p-6 flex flex-col sm:flex-row justify-between items-center gap-4">
          <div className="flex items-center gap-2 bg-black/30 px-4 py-2 rounded-full backdrop-blur-md border border-white/10">
              <div className="w-8 h-8 bg-gold-500 rounded-full flex items-center justify-center text-black font-bold text-lg shadow-[0_0_15px_#D4AF37]">
                  E
@@ -128,10 +130,17 @@ export const Login: React.FC<Props> = ({ onLoginSuccess }) => {
          </div>
          
          <div className="flex items-center gap-3">
+             <button 
+                 onClick={() => setShowGuide(true)}
+                 className="bg-black/30 hover:bg-black/50 border border-gold-500/40 hover:border-gold-500 text-gold-400 font-bold py-2 px-4 rounded-full transition-all text-xs flex items-center gap-1.5 whitespace-nowrap shadow-lg active:scale-95"
+             >
+                 <span>📖</span>
+                 <span>{lang === LanguageCode.AR ? "دليل النظام" : "Guide"}</span>
+             </button>
              <LanguageSelector currentLang={lang} onChange={setLang} />
             <button 
                 onClick={() => { setIsModalOpen(true); setShowSupport(false); setRecoveryMessage(null); }}
-                className="bg-gold-500 hover:bg-gold-400 text-black font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105 whitespace-nowrap"
+                className="bg-gold-500 hover:bg-gold-400 text-black font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105 whitespace-nowrap text-sm"
             >
                 {t.loginBtn}
             </button>
@@ -317,6 +326,10 @@ export const Login: React.FC<Props> = ({ onLoginSuccess }) => {
                   )}
               </div>
           </div>
+      )}
+      {/* --- System Guide Modal --- */}
+      {showGuide && (
+          <SystemGuide currentLang={lang} onClose={() => setShowGuide(false)} />
       )}
     </div>
   );
