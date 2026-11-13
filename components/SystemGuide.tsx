@@ -183,7 +183,7 @@ export const SystemGuide: React.FC<SystemGuideProps> = ({ currentLang, onClose }
               </div>
             </div>
             <div className="text-green-400 font-bold text-sm flex items-center justify-center gap-2 animate-pulse">
-              <span>●</span> {guideLang === LanguageCode.AR ? "تحقق ناجح مع قاعدة البيانات" : "Successful Airtable Validation"}
+              <span>●</span> {guideLang === LanguageCode.AR ? "تحقق ناجح مع قاعدة البيانات" : "Successful Baserow Validation"}
             </div>
           </div>
         </div>

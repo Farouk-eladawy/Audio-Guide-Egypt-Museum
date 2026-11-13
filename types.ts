@@ -22,7 +22,7 @@ export interface TicketData {
   dateTrip: string;
   customerName?: string;
   language: LanguageCode;
-  tourType: string; // Changed from Enum to string to support dynamic types from Airtable
+  tourType: string; // Changed from Enum to string to support dynamic types from Baserow
   status: TicketStatus;
 }
 

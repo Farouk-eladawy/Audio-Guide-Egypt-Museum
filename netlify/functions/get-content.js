@@ -1,121 +1,85 @@
-const Airtable = require('airtable');
+const { cell, token, tableRows } = require("./baserow");
 
-exports.handler = async (event, context) => {
-  // Performance: Allow browser caching for 5 minutes (300 seconds)
-  // This drastically reduces server functions invocations and speeds up navigation
+exports.handler = async (event) => {
   const headers = {
-    'Content-Type': 'application/json',
-    'Cache-Control': 'public, max-age=300, stale-while-revalidate=600'
+    "Content-Type": "application/json",
+    "Cache-Control": "public, max-age=300, stale-while-revalidate=600"
   };
 
-  if (event.httpMethod !== 'GET') {
-    return { 
-      statusCode: 405, 
+  if (event.httpMethod !== "GET") {
+    return {
+      statusCode: 405,
       headers,
-      body: JSON.stringify({ message: 'Method Not Allowed' }) 
+      body: JSON.stringify({ message: "Method Not Allowed" })
     };
   }
 
   try {
-    if (!process.env.AIRTABLE_API_KEY || !process.env.AIRTABLE_BASE_ID || !process.env.AIRTABLE_CONTENT_TABLE_NAME) {
+    const tableId = process.env.BASEROW_CONTENT_TABLE_ID;
+    if (!token() || !tableId) {
       return {
         statusCode: 500,
         headers,
-        body: JSON.stringify({ success: false, message: 'Server configuration error: Missing Content Table Vars' })
+        body: JSON.stringify({ success: false, message: "Server configuration error: Missing Content Table Vars" })
       };
     }
 
-    const base = new Airtable({ apiKey: process.env.AIRTABLE_API_KEY }).base(process.env.AIRTABLE_BASE_ID);
-    const tableName = process.env.AIRTABLE_CONTENT_TABLE_NAME;
-    
-    // Fetch all records sorted by Order
-    const records = await base(tableName).select({
-      sort: [{ field: "Order", direction: "asc" }]
-    }).all();
-
-    // Dynamic grouping object
-    const toursData = {}; 
+    const records = await tableRows(tableId, { orderBy: "Order" });
+    const toursData = {};
     const globalBackgrounds = [];
 
-    records.forEach(record => {
-      const fields = record.fields;
-      
+    records.forEach((fields) => {
       const formatUrl = (url) => {
-        if (!url) return '';
-        if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !url.includes('f_auto')) {
-          return url.replace('/upload/', '/upload/f_auto,q_auto/');
+        if (!url) return "";
+        if (url.includes("res.cloudinary.com") && url.includes("/upload/") && !url.includes("f_auto")) {
+          return url.replace("/upload/", "/upload/f_auto,q_auto/");
         }
         return url;
       };
 
-      // 1. Audio Processing
-      const rawAudio = fields['Audio URL'] || '';
-      const audioUrls = rawAudio.split(/[\n,]+/).map(u => u.trim()).filter(u => u.length > 0);
-
-      // 2. Image Processing
-      const rawImages = fields['Images'] || '';
-      const imageUrls = typeof rawImages === 'string' 
-        ? rawImages.split(/[\n,]+/)
-            .map(u => u.trim())
-            .filter(u => u.length > 0)
-            .map(formatUrl)
-        : []; 
-
-      // 3. Background Photos Extraction (From 'Background Photo Link' field)
-      const rawBg = fields['Background Photo Link'] || '';
+      const rawAudio = cell(fields["Audio URL"]);
+      const audioUrls = rawAudio.split(/[\n,]+/).map((item) => item.trim()).filter((item) => item.length > 0);
+      const rawImages = cell(fields["Images"]);
+      const imageUrls = rawImages
+        .split(/[\n,]+/)
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+        .map(formatUrl);
+      const rawBg = cell(fields["Background Photo Link"]);
       if (rawBg) {
-        const bgUrls = rawBg.split(/[\n,]+/)
-          .map(u => u.trim())
-          .filter(u => u.length > 0)
-          .map(formatUrl);
-        // Add to global list
-        globalBackgrounds.push(...bgUrls);
+        globalBackgrounds.push(
+          ...rawBg.split(/[\n,]+/).map((item) => item.trim()).filter((item) => item.length > 0).map(formatUrl)
+        );
       }
 
-      // Prioritize 'Script', then 'Transcript', then 'Description'
-      const descriptionText = fields['Script'] || fields['Transcript'] || fields['Description'] || '';
-
+      const descriptionText = cell(fields["Script"]) || cell(fields["Transcript"]) || cell(fields["Description"]);
+      const sectionId = cell(fields["Category"]);
+      const tourType = cell(fields["Tour Type"]) || "General";
       const track = {
-        id: fields['ID'] || record.id,
-        title: fields['Title'] || 'Untitled',
+        id: cell(fields["ID"]) || String(fields.id || ""),
+        title: cell(fields["Title"]) || "Untitled",
         src: audioUrls,
-        category: fields['Category'] || 'general',
-        order: fields['Order'] || 99,
+        category: sectionId || "general",
+        order: Number(cell(fields["Order"]) || 99),
         images: imageUrls,
-        description: descriptionText 
+        description: descriptionText
       };
 
-      const sectionId = fields['Category'];
-      const sectionTitleKey = fields['Section Title Key'] || sectionId || 'General';
-      
-      // DYNAMIC DISCOVERY: Use 'Tour Type' field directly as the key
-      const tourType = fields['Tour Type'] || 'General'; 
-
-      // Initialize Tour entry if not exists
-      if (!toursData[tourType]) {
-        toursData[tourType] = {}; 
-      }
-
-      // Initialize Section entry within Tour if not exists
+      if (!toursData[tourType]) toursData[tourType] = {};
       if (!toursData[tourType][sectionId]) {
         toursData[tourType][sectionId] = {
           id: sectionId,
-          titleKey: sectionTitleKey,
+          titleKey: cell(fields["Section Title Key"]) || sectionId || "General",
           tracks: []
         };
       }
-
       toursData[tourType][sectionId].tracks.push(track);
     });
 
-    // Convert the intermediate Maps to Arrays for the frontend
     const formattedTours = {};
-    Object.keys(toursData).forEach(tourKey => {
+    Object.keys(toursData).forEach((tourKey) => {
       formattedTours[tourKey] = Object.values(toursData[tourKey]);
     });
-
-    // Remove duplicates from background images to ensure clean slideshow
-    const uniqueBackgrounds = [...new Set(globalBackgrounds)];
 
     return {
       statusCode: 200,
@@ -123,12 +87,11 @@ exports.handler = async (event, context) => {
       body: JSON.stringify({
         success: true,
         data: formattedTours,
-        backgroundImages: uniqueBackgrounds
+        backgroundImages: [...new Set(globalBackgrounds)]
       })
     };
-
   } catch (error) {
-    console.error('Content Fetch Error:', error);
+    console.error("Content Fetch Error:", error);
     return {
       statusCode: 500,
       headers,
