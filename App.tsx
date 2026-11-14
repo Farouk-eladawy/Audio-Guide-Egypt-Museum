@@ -6,7 +6,6 @@ import { fetchAudioContent } from './services/contentService';
 import { translateToursData } from './services/translationService';
 import { verifyTicket } from './services/authService';
 import { Login } from './components/Login';
-import { SystemGuide } from './components/SystemGuide';
 
 const App: React.FC = () => {
   // --- STATE ---
@@ -48,7 +47,6 @@ const App: React.FC = () => {
 
   // Help Modal State
   const [showHelpModal, setShowHelpModal] = useState(false);
-  const [showGuide, setShowGuide] = useState(false);
 
   const t = TRANSLATIONS[language] || TRANSLATIONS.en;
   const isRTL = language === LanguageCode.AR;
@@ -558,23 +556,6 @@ const App: React.FC = () => {
          
          {/* Track List */}
          <div className="flex-1 overflow-y-auto p-4 space-y-6 no-scrollbar pb-28 lg:pb-4">
-            {/* System Guide Integration Tab Banner */}
-            <button 
-                onClick={() => setShowGuide(true)}
-                className="w-full bg-[#c5a028]/10 hover:bg-[#c5a028]/20 text-gold-400 border border-[#c5a028]/20 rounded-xl p-4 flex items-center gap-3 transition-all hover:scale-[1.01] active:scale-[0.99] shadow-lg mb-4 text-left"
-                dir={isRTL ? 'rtl' : 'ltr'}
-            >
-                <span className="text-2xl">📖</span>
-                <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-bold text-white leading-tight">
-                        {language === LanguageCode.AR ? "دليل تشغيل النظام (Guide)" : "System Flow Guide"}
-                    </h4>
-                    <p className="text-[11px] text-gray-400 truncate mt-0.5">
-                        {language === LanguageCode.AR ? "كيف تعمل الروابط المخصصة للتحقق الذكي بدون كلمة مرور" : "Explore how direct passwordless client links work"}
-                    </p>
-                </div>
-            </button>
-
             {Object.keys(allowedTours).length === 0 ? (
                 <div className="text-center text-gray-500 mt-10">No tours available.</div>
             ) : (
@@ -1001,11 +982,6 @@ const App: React.FC = () => {
                   </div>
               </div>
           </div>
-      )}
-
-      {/* --- System Guide Modal --- */}
-      {showGuide && (
-          <SystemGuide currentLang={language} onClose={() => setShowGuide(false)} />
       )}
 
     </div>
