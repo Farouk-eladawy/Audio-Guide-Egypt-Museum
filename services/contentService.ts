@@ -28,7 +28,8 @@ export const fetchAudioContent = async (): Promise<ContentResponse> => {
       const response = await fetch('/.netlify/functions/get-content');
       
       if (!response.ok) {
-        console.error(`Server returned ${response.status}: ${response.statusText}`);
+        const detail = await response.text();
+        console.error(`Server returned ${response.status}: ${detail.slice(0, 300)}`);
         return { success: false, message: `Server error: ${response.status}` };
       }
 

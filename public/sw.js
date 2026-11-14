@@ -1,4 +1,4 @@
-const CACHE_NAME = 'egypt-guide-v1';
+const CACHE_NAME = 'egypt-guide-v2';
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
@@ -24,27 +24,26 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Navigation strategy: Network first, fallback to cache
+  const url = new URL(event.request.url);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  if (event.request.method !== 'GET') return;
+
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request).catch(() => caches.match('/index.html'))
     );
     return;
   }
-  
-  // Stale-while-revalidate for other resources
+
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       const fetchPromise = fetch(event.request).then((networkResponse) => {
-        // Cache valid responses
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-             const responseToCache = networkResponse.clone();
-             caches.open(CACHE_NAME).then((cache) => {
-               cache.put(event.request, responseToCache);
-             });
+        if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache)).catch(() => {});
         }
         return networkResponse;
-      });
+      }).catch(() => cachedResponse);
       return cachedResponse || fetchPromise;
     })
   );

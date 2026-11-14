@@ -18,7 +18,15 @@ function apiBase() {
 }
 
 function token() {
-  return process.env.BASEROW_TOKEN || process.env.BASEROW_API_TOKEN || "";
+  return process.env.BASEROW_TOKEN || process.env.BASEROW_API_TOKEN || process.env.BASEROW_API_KEY || "";
+}
+
+function contentTableId() {
+  return process.env.BASEROW_CONTENT_TABLE_ID || "1223";
+}
+
+function bookingsTableId() {
+  return process.env.BASEROW_BOOKINGS_TABLE_ID || "1214";
 }
 
 async function readJson(url) {
@@ -53,4 +61,4 @@ async function tableRows(tableId, options) {
   return rows;
 }
 
-module.exports = { cell, token, tableRows };
+module.exports = { cell, token, contentTableId, bookingsTableId, tableRows };

@@ -1,4 +1,4 @@
-const { cell, token, tableRows } = require("./baserow");
+const { cell, token, bookingsTableId, tableRows } = require("./baserow");
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
@@ -7,12 +7,12 @@ exports.handler = async (event) => {
 
   try {
     const { ticketId } = JSON.parse(event.body);
-    const tableId = process.env.BASEROW_BOOKINGS_TABLE_ID;
-    if (!token() || !tableId) {
-      console.error("Missing Environment Variables");
+    const tableId = bookingsTableId();
+    if (!token()) {
+      console.error("Missing BASEROW_TOKEN");
       return {
         statusCode: 500,
-        body: JSON.stringify({ success: false, message: "Server configuration error" })
+        body: JSON.stringify({ success: false, message: "Server configuration error: BASEROW_TOKEN is not available to the function" })
       };
     }
     if (typeof ticketId !== "string" || !ticketId.trim()) {

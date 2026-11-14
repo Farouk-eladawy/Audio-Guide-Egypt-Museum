@@ -1,4 +1,4 @@
-const { cell, token, tableRows } = require("./baserow");
+const { cell, token, contentTableId, tableRows } = require("./baserow");
 
 exports.handler = async (event) => {
   const headers = {
@@ -15,16 +15,17 @@ exports.handler = async (event) => {
   }
 
   try {
-    const tableId = process.env.BASEROW_CONTENT_TABLE_ID;
-    if (!token() || !tableId) {
+    const tableId = contentTableId();
+    if (!token()) {
       return {
         statusCode: 500,
         headers,
-        body: JSON.stringify({ success: false, message: "Server configuration error: Missing Content Table Vars" })
+        body: JSON.stringify({ success: false, message: "Server configuration error: BASEROW_TOKEN is not available to the function" })
       };
     }
 
-    const records = await tableRows(tableId, { orderBy: "Order" });
+    const records = await tableRows(tableId);
+    records.sort((a, b) => Number(cell(a.Order) || 99) - Number(cell(b.Order) || 99));
     const toursData = {};
     const globalBackgrounds = [];
 
