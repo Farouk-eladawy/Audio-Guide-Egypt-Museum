@@ -1,5 +1,15 @@
 const { cell, token, bookingsTableId, tableRows } = require("./baserow");
 
+function cairoTripDate(value) {
+  const raw = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw.slice(0, 10);
+  return parsed.toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+}
+
+exports.cairoTripDate = cairoTripDate;
+
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
     return { statusCode: 405, body: "Method Not Allowed" };
@@ -51,9 +61,9 @@ exports.handler = async (event) => {
 
     const getCairoDate = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
     const tripDateRaw = cell(fields["Date Trip"]);
-    if (tripDateRaw) {
+    const tripDate = tripDateRaw ? cairoTripDate(tripDateRaw) : "";
+    if (tripDate) {
       const todayCairo = getCairoDate();
-      const tripDate = tripDateRaw.substring(0, 10);
       if (tripDate !== todayCairo) {
         console.log(`Date Mismatch: Trip(${tripDate}) vs Cairo(${todayCairo})`);
         return {
@@ -92,7 +102,7 @@ exports.handler = async (event) => {
         ticket: {
           ticketId: cell(fields["Booking Nr."]),
           customerName: cell(fields["Customer Name"]),
-          dateTrip: cell(fields["Date Trip"]),
+          dateTrip: tripDate,
           language: languageCode,
           tourType: tourType,
           status: statusRaw
