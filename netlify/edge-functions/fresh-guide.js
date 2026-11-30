@@ -3,11 +3,22 @@ export default async (request, context) => {
   const ticket = url.searchParams.get("PY/ticketId");
   const door = url.pathname === "/" || url.pathname === "";
   const guide = url.pathname === "/pyramids/library" || url.pathname === "/pyramids/library/";
-  if (ticket && !url.searchParams.get("r") && (door || guide)) {
-    const dest = new URL("/pyramids/library/", url.origin);
-    dest.searchParams.set("PY/ticketId", ticket);
-    dest.searchParams.set("r", "9");
-    return Response.redirect(dest.toString(), 302);
+  if (ticket && door) {
+    const dest = "/pyramids/library/?PY/ticketId=" + encodeURIComponent(ticket) + "&r=9";
+    const html = "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url=" + dest + "\"><title>Egypt Audio Guide</title><meta property=\"og:title\" content=\"Egypt Audio Guide\"><meta property=\"og:description\" content=\"Egypt Audio Guide\"><meta property=\"og:image\" content=\"https://tiqets.ftstravels.com/icon-512.png\"></head><body><script>location.replace(" + JSON.stringify(dest) + ")</script></body></html>";
+    return new Response(html, {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
+    });
+  }
+  if (ticket && !url.searchParams.get("r") && guide) {
+    const fresh = new URL("/pyramids/library/index.html", url.origin);
+    fresh.searchParams.set("v", "9");
+    const response = await fetch(fresh.toString());
+    const headers = new Headers(response.headers);
+    headers.set("cache-control", "no-store");
+    headers.delete("content-length");
+    return new Response(response.body, { status: response.status, headers });
   }
   return context.next();
 };
