@@ -1,0 +1,175 @@
+{
+ "facilities": [
+  {
+   "id": "node/5497601229",
+   "kind": "toilets",
+   "name": "",
+   "lat": 29.98098,
+   "lng": 31.13533
+  },
+  {
+   "id": "node/6283324686",
+   "kind": "toilets",
+   "name": "",
+   "lat": 29.97238,
+   "lng": 31.11998
+  },
+  {
+   "id": "node/8421139324",
+   "kind": "toilets",
+   "name": "",
+   "lat": 29.97471,
+   "lng": 31.13992
+  },
+  {
+   "id": "node/10967970105",
+   "kind": "toilets",
+   "name": "",
+   "lat": 29.98181,
+   "lng": 31.13195
+  },
+  {
+   "id": "node/2798572881",
+   "kind": "atm",
+   "name": "",
+   "lat": 29.98434,
+   "lng": 31.13441
+  },
+  {
+   "id": "node/11339456870",
+   "kind": "cafe",
+   "name": "",
+   "lat": 29.98197,
+   "lng": 31.14346
+  },
+  {
+   "id": "node/11339459970",
+   "kind": "cafe",
+   "name": "",
+   "lat": 29.97937,
+   "lng": 31.14359
+  },
+  {
+   "id": "node/13439398238",
+   "kind": "cafe",
+   "name": "Coffee Island",
+   "lat": 29.97246,
+   "lng": 31.11978
+  },
+  {
+   "id": "node/13439398256",
+   "kind": "cafe",
+   "name": "Abdel Rahim Kpueider",
+   "lat": 29.97238,
+   "lng": 31.12007
+  },
+  {
+   "id": "node/13439398212",
+   "kind": "cafe",
+   "name": "Dolato (ice cream)",
+   "lat": 29.98101,
+   "lng": 31.13523
+  },
+  {
+   "id": "node/988606421",
+   "kind": "viewpoint",
+   "name": "",
+   "lat": 29.97232,
+   "lng": 31.12094
+  },
+  {
+   "id": "node/4613952191",
+   "kind": "viewpoint",
+   "name": "Photo point of Pyramids",
+   "lat": 29.96881,
+   "lng": 31.12657
+  },
+  {
+   "id": "node/8421420715",
+   "kind": "viewpoint",
+   "name": "",
+   "lat": 29.97494,
+   "lng": 31.13804
+  },
+  {
+   "id": "node/8421453431",
+   "kind": "viewpoint",
+   "name": "",
+   "lat": 29.97508,
+   "lng": 31.13899
+  },
+  {
+   "id": "node/8421606791",
+   "kind": "viewpoint",
+   "name": "",
+   "lat": 29.97567,
+   "lng": 31.13436
+  },
+  {
+   "id": "node/9011056434",
+   "kind": "viewpoint",
+   "name": "Photo point of Pyramids",
+   "lat": 29.97445,
+   "lng": 31.1239
+  },
+  {
+   "id": "node/11420474175",
+   "kind": "viewpoint",
+   "name": "Photo point of Pyramids",
+   "lat": 29.96788,
+   "lng": 31.125
+  },
+  {
+   "id": "node/13706603803",
+   "kind": "viewpoint",
+   "name": "",
+   "lat": 29.96803,
+   "lng": 31.13034
+  },
+  {
+   "id": "node/9011056546",
+   "kind": "viewpoint",
+   "name": "Panorama point II.",
+   "lat": 29.96647,
+   "lng": 31.12792
+  }
+ ],
+ "stationCandidates": {
+  "2": {
+   "id": "node/5216248042",
+   "kind": "station",
+   "name": "Panorama",
+   "lat": 29.973,
+   "lng": 31.11963
+  },
+  "3": {
+   "id": "node/13439398211",
+   "kind": "station",
+   "name": "King Menkaure",
+   "lat": 29.9762,
+   "lng": 31.12534
+  },
+  "4": {
+   "id": "node/7264909244",
+   "kind": "station",
+   "name": "King Khufu",
+   "lat": 29.9811,
+   "lng": 31.13491
+  },
+  "5": {
+   "id": "node/7020643007",
+   "kind": "station",
+   "name": "King Khafre",
+   "lat": 29.97684,
+   "lng": 31.13288
+  },
+  "6": {
+   "id": "node/11393655863",
+   "kind": "station",
+   "name": "Sphinx",
+   "lat": 29.97548,
+   "lng": 31.14021
+  }
+ },
+ "source": "OpenStreetMap contributors (ODbL), downloaded 2026-11-24 via api.openstreetmap.org map call"
+}
