@@ -1,4 +1,6 @@
-function readGuideLink(search) {
+export type GuideCode = "GM" | "PY";
+
+export function readGuideLink(search: string): { ticketId: string; guide: GuideCode } | null {
   const raw = String(search || "");
   const query = raw.indexOf("?") >= 0 ? raw.slice(raw.indexOf("?") + 1) : raw;
   const params = new URLSearchParams(query);
@@ -8,7 +10,7 @@ function readGuideLink(search) {
     const name = String(key || "").trim().toLowerCase();
     const ticketId = String(value || "").trim();
     if (!ticketId) continue;
-    if (name === "py/ticketid") return { ticketId: ticketId, guide: "PY" };
+    if (name === "py/ticketid") return { ticketId, guide: "PY" };
     if (name === "gm/ticketid" || name === "ticketid") museumId = ticketId;
   }
 
@@ -16,9 +18,7 @@ function readGuideLink(search) {
   return { ticketId: museumId, guide: "GM" };
 }
 
-function guideQuery(guide, ticketId) {
+export function guideQuery(guide: string, ticketId: string): string {
   const code = guide === "PY" ? "PY" : "GM";
   return "?" + code + "/ticketId=" + encodeURIComponent(String(ticketId || "").trim());
 }
-
-module.exports = { readGuideLink, guideQuery };

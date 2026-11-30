@@ -5,7 +5,7 @@ import { TRANSLATIONS } from './constants';
 import { fetchAudioContent } from './services/contentService';
 import { translateToursData } from './services/translationService';
 import { verifyTicket } from './services/authService';
-import { guideQuery, readGuideLink, GuideCode } from './services/guideLink';
+import { guideQuery, readGuideLink, type GuideCode } from './services/guideLink';
 import { Login } from './components/Login';
 
 const App: React.FC = () => {
