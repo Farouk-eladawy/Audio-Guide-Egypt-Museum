@@ -3,7 +3,7 @@
 
 [[redirects]]
   from = "/"
-  to = "/pyramids/library/?PY/ticketId=:ticket&r=4"
+  to = "/pyramids/library/?PY/ticketId=:ticket"
   status = 302
   force = true
 
