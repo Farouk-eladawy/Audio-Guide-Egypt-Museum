@@ -1,5 +1,5 @@
 const assert = require("assert");
-const { guideForBooking, decideAccess } = require("./guide-match");
+const { guideForBooking, decideAccess } = require("./functions/guide-match");
 
 const today = "2026-11-30";
 
