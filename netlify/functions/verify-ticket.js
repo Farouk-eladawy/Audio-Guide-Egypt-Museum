@@ -112,7 +112,7 @@ exports.handler = async (event) => {
           tourType: tourType,
           status: statusRaw,
           guide: decided.guide,
-          guideUrl: decided.guide === "PY" ? pyramidsGuideUrl().replace(/\/?$/, "/") + "?PY/ticketId=" + encodeURIComponent(cell(fields["Booking Nr."])) : ""
+          guideUrl: decided.guide === "PY" ? pyramidsGuideUrl().replace(/\/?$/, "/") + "?PY/ticketId=" + encodeURIComponent(cell(fields["Booking Nr."])) + "&r=4" : ""
         }
       })
     };

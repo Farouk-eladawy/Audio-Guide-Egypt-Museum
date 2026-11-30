@@ -1,7 +1,35 @@
 [build.environment]
   SECRETS_SCAN_OMIT_KEYS = "BASEROW_API_URL,BASEROW_CONTENT_TABLE_ID,BASEROW_BOOKINGS_TABLE_ID"
 
+[[redirects]]
+  from = "/"
+  to = "/pyramids/library/?PY/ticketId=:ticket&r=4"
+  status = 302
+  force = true
+
+  [redirects.query]
+    "PY/ticketId" = ":ticket"
+
 [[headers]]
-  for = "/*"
+  for = "/"
   [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Netlify-CDN-Cache-Control = "no-store"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Netlify-CDN-Cache-Control = "no-store"
+
+[[headers]]
+  for = "/pyramids/library"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Netlify-CDN-Cache-Control = "no-store"
+
+[[headers]]
+  for = "/pyramids/library/"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Netlify-CDN-Cache-Control = "no-store"
