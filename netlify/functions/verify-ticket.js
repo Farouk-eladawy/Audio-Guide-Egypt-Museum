@@ -16,7 +16,9 @@ exports.handler = async (event) => {
   }
 
   try {
-    const { ticketId } = JSON.parse(event.body);
+    const body = JSON.parse(event.body);
+    const { ticketId } = body;
+    const guide = String(body.guide || "").toUpperCase() === "PY" ? "PY" : "GM";
     const tableId = bookingsTableId();
     if (!token()) {
       console.error("Missing BASEROW_TOKEN");
@@ -105,7 +107,8 @@ exports.handler = async (event) => {
           dateTrip: tripDate,
           language: languageCode,
           tourType: tourType,
-          status: statusRaw
+          status: statusRaw,
+          guide: guide
         }
       })
     };

@@ -1,16 +1,17 @@
 import { AuthResponse } from '../types';
+import { GuideCode } from './guideLink';
 
 /**
  * Validates the ticket ID by calling the Netlify Function endpoint.
  */
-export const verifyTicket = async (ticketId: string): Promise<AuthResponse> => {
+export const verifyTicket = async (ticketId: string, guide: GuideCode = 'GM'): Promise<AuthResponse> => {
   try {
     const response = await fetch('/.netlify/functions/verify-ticket', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ ticketId }),
+      body: JSON.stringify({ ticketId, guide }),
     });
 
     const data: AuthResponse = await response.json();

@@ -5,6 +5,7 @@ import { TRANSLATIONS } from './constants';
 import { fetchAudioContent } from './services/contentService';
 import { translateToursData } from './services/translationService';
 import { verifyTicket } from './services/authService';
+import { guideQuery, readGuideLink, GuideCode } from './services/guideLink';
 import { Login } from './components/Login';
 
 const App: React.FC = () => {
@@ -55,24 +56,15 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const initAuth = async () => {
-        const params = new URLSearchParams(window.location.search);
-        let ticketId = params.get('ticketId') || params.get('GM/ticketId');
-        
-        // Scan for keys ending with /ticketId or ticketid for extra resilience
-        let hasTicketInUrl = !!params.get('ticketId') || !!params.get('GM/ticketId');
-        if (!ticketId) {
-            for (const [key, value] of params.entries()) {
-                if (key.toLowerCase() === 'ticketid' || key.toLowerCase().endsWith('/ticketid')) {
-                    ticketId = value;
-                    hasTicketInUrl = true;
-                    break;
-                }
-            }
-        }
+        const linked = readGuideLink(window.location.search);
+        const hasTicketInUrl = !!linked;
+        let ticketId = linked ? linked.ticketId : '';
+        let guide: GuideCode = linked ? linked.guide : 'GM';
 
         // PWA / App Mode: If no URL param, check LocalStorage
         if (!ticketId) {
-            ticketId = localStorage.getItem('egypt_guide_ticket_id');
+            ticketId = localStorage.getItem('egypt_guide_ticket_id') || '';
+            guide = localStorage.getItem('egypt_guide_code') === 'PY' ? 'PY' : 'GM';
         }
 
         if (!ticketId) {
@@ -83,8 +75,10 @@ const App: React.FC = () => {
         }
 
         try {
-            const response = await verifyTicket(ticketId);
+            const response = await verifyTicket(ticketId, guide);
             if (response.success && response.ticket) {
+                const opened: GuideCode = response.ticket.guide === 'PY' || guide === 'PY' ? 'PY' : 'GM';
+                response.ticket.guide = opened;
                 setTicket(response.ticket);
                 if (response.ticket.language && Object.values(LanguageCode).includes(response.ticket.language as LanguageCode)) {
                     setLanguage(response.ticket.language as LanguageCode);
@@ -92,11 +86,14 @@ const App: React.FC = () => {
                 
                 // Save verified ticket for future app launches
                 localStorage.setItem('egypt_guide_ticket_id', response.ticket.ticketId);
+                localStorage.setItem('egypt_guide_code', opened);
+                if (opened === 'PY') setIsContentLoading(false);
                 setAuthStatus('valid');
             } else {
                 // If stored ticket is invalid/expired, clear it so user sees Login screen next time
                 if (!hasTicketInUrl) {
                     localStorage.removeItem('egypt_guide_ticket_id');
+                    localStorage.removeItem('egypt_guide_code');
                     setAuthStatus('no_ticket'); // Show login screen
                 } else {
                     setAuthStatus('invalid'); // Show error for invalid URL link
@@ -121,15 +118,19 @@ const App: React.FC = () => {
       
       // Persist login
       localStorage.setItem('egypt_guide_ticket_id', newTicket.ticketId);
+      localStorage.setItem('egypt_guide_code', newTicket.guide === 'PY' ? 'PY' : 'GM');
       
       // Update URL cleanly without reload (optional, improves shareability)
-      const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?GM/ticketId=' + newTicket.ticketId;
+      const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + guideQuery(newTicket.guide || 'GM', newTicket.ticketId);
       window.history.pushState({path: newUrl}, '', newUrl);
   };
 
   // --- FETCH & TRANSLATE CONTENT ---
   useEffect(() => {
-    if (authStatus !== 'valid') return;
+    if (authStatus !== 'valid' || ticket?.guide === 'PY') {
+      if (ticket?.guide === 'PY') setIsContentLoading(false);
+      return;
+    }
 
     const loadContent = async () => {
       setIsContentLoading(true);
@@ -157,7 +158,7 @@ const App: React.FC = () => {
       setTranslationStatus("");
     };
     loadContent();
-  }, [language, authStatus]);
+  }, [language, authStatus, ticket?.guide]);
 
   // --- COMPUTED CONTENT (SMART FILTERING) ---
   const allowedTours = useMemo<ToursData>(() => {
@@ -463,6 +464,21 @@ const App: React.FC = () => {
         <div className="relative z-10 p-8 bg-black/60 backdrop-blur-xl rounded-2xl flex flex-col items-center border border-gold-500/30">
             <div className="w-12 h-12 border-4 border-gold-600 border-t-gold-300 rounded-full animate-spin mb-4"></div>
             <p className="text-gold-400 font-bold">{t.loading}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authStatus === 'valid' && ticket?.guide === 'PY') {
+    return (
+      <div className="min-h-screen bg-egypt-dark flex items-center justify-center p-6" dir={isRTL ? 'rtl' : 'ltr'}>
+        <div className="relative z-10 max-w-lg p-8 bg-black/70 backdrop-blur-xl rounded-2xl border border-gold-500/30 text-center">
+          <p className="text-gold-400 font-bold text-lg mb-3">{isRTL ? 'دليل الأهرامات' : 'Pyramids guide'}</p>
+          <p className="text-white/90 leading-relaxed">
+            {isRTL
+              ? 'رقم الحجز مقبول. صفحات الأهرامات لسه في مكانها، وهذا الرابط هو باب الدخول في يوم الرحلة.'
+              : 'This booking is accepted. The pyramids pages stay in their own place. This link is the entrance on the trip day.'}
+          </p>
         </div>
       </div>
     );

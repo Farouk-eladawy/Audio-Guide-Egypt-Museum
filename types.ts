@@ -24,6 +24,7 @@ export interface TicketData {
   language: LanguageCode;
   tourType: string; // Changed from Enum to string to support dynamic types from Baserow
   status: TicketStatus;
+  guide?: 'GM' | 'PY';
 }
 
 export interface AudioTrack {
