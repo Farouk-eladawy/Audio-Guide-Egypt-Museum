@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { LanguageCode } from '../types';
+import { guideQuery } from '../services/guideLink';
 
 interface SystemGuideProps {
   currentLang: LanguageCode;
@@ -10,6 +11,8 @@ export const SystemGuide: React.FC<SystemGuideProps> = ({ currentLang, onClose }
   const [guideLang, setGuideLang] = useState<LanguageCode>(currentLang);
   const [bookingId, setBookingId] = useState('546980816555');
   const [copied, setCopied] = useState(false);
+  const [linkNote, setLinkNote] = useState('');
+  const [resolvedGuide, setResolvedGuide] = useState<'' | 'GM' | 'PY'>('');
   const [activeStep, setActiveStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
 
@@ -28,7 +31,9 @@ export const SystemGuide: React.FC<SystemGuideProps> = ({ currentLang, onClose }
       copyBtn: "نسخ الرابط",
       copiedText: "تم النسخ بنجاح!",
       whatsappBtn: "إنشاء رسالة واتساب جاهزة للعميل",
-      whatsappTemplate: (id: string) => `مرحباً بك! هذا هو الدليل الصوتي الخاص بك لزيارة المتحف المصري الكبير والقلعة من FTS Travels. يمكنك بدء جولتك مباشرة بدون كلمة مرور من الرابط التالي: http://tiqets.ftstravels.net/?GM/ticketId=${id}`,
+      whatsappTemplate: (link: string, guide: string) => guide === 'PY'
+        ? `مرحباً بك! هذا هو الدليل الصوتي للأهرامات من FTS Travels. الرابط يفتح في يوم الرحلة: ${link}`
+        : `مرحباً بك! هذا هو الدليل الصوتي الخاص بك لزيارة المتحف المصري الكبير والقلعة من FTS Travels. يمكنك بدء جولتك مباشرة بدون كلمة مرور من الرابط التالي: ${link}`,
       
       // Simulation steps
       step0Title: "السماح بالدخول التلقائي",
@@ -62,7 +67,9 @@ export const SystemGuide: React.FC<SystemGuideProps> = ({ currentLang, onClose }
       copyBtn: "Copy Link",
       copiedText: "Copied successfully!",
       whatsappBtn: "Generate WhatsApp Client Message",
-      whatsappTemplate: (id: string) => `Welcome! This is your personal audio guide for your visit to the Grand Egyptian Museum and the Citadel from FTS Travels. Start your tour instantly without a password using this link: http://tiqets.ftstravels.net/?GM/ticketId=${id}`,
+      whatsappTemplate: (link: string, guide: string) => guide === 'PY'
+        ? `Welcome! This is your FTS Travels audio guide for the pyramids. The link opens on the day of your trip: ${link}`
+        : `Welcome! This is your personal audio guide for your visit to the Grand Egyptian Museum and the Citadel from FTS Travels. Start your tour instantly without a password using this link: ${link}`,
       
       // Simulation steps
       step0Title: "Auto-Login Authorization",
@@ -100,16 +107,40 @@ export const SystemGuide: React.FC<SystemGuideProps> = ({ currentLang, onClose }
     return () => clearInterval(timer);
   }, [isPlaying]);
 
-  const handleCopyLink = () => {
-    const link = `http://tiqets.ftstravels.net/?GM/ticketId=${bookingId}`;
+  const resolveGuide = async () => {
+    const id = bookingId.trim();
+    if (!id) return null;
+    const response = await fetch('/.netlify/functions/verify-ticket', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticketId: id, purpose: 'link' })
+    });
+    const data = await response.json();
+    const code = data && data.ticket && data.ticket.guide;
+    if (data && data.success && (code === 'GM' || code === 'PY')) {
+      setResolvedGuide(code);
+      setLinkNote('');
+      return code as 'GM' | 'PY';
+    }
+    setResolvedGuide('');
+    setLinkNote((data && data.message) || 'This option has no audio guide.');
+    return null;
+  };
+
+  const handleCopyLink = async () => {
+    const code = await resolveGuide();
+    if (!code) return;
+    const link = window.location.origin + guideQuery(code, bookingId.trim());
     navigator.clipboard.writeText(link);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleCopyWhatsApp = () => {
-    const text = t.whatsappTemplate(bookingId);
-    navigator.clipboard.writeText(text);
+  const handleCopyWhatsApp = async () => {
+    const code = await resolveGuide();
+    if (!code) return;
+    const link = window.location.origin + guideQuery(code, bookingId.trim());
+    navigator.clipboard.writeText(t.whatsappTemplate(link, code));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -283,7 +314,7 @@ export const SystemGuide: React.FC<SystemGuideProps> = ({ currentLang, onClose }
                 <input 
                   type="text"
                   value={bookingId}
-                  onChange={(e) => setBookingId(e.target.value)}
+                  onChange={(e) => { setBookingId(e.target.value); setResolvedGuide(''); setLinkNote(''); }}
                   placeholder={t.bookingPlaceholder}
                   className="w-full bg-black/60 border border-gray-700 rounded-xl px-4 py-3 text-white font-mono text-center tracking-wider focus:outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500"
                 />
@@ -293,8 +324,9 @@ export const SystemGuide: React.FC<SystemGuideProps> = ({ currentLang, onClose }
               <div className="bg-black/40 border border-white/5 rounded-2xl p-4 space-y-2">
                 <span className="text-xs text-gold-500 font-bold block">{t.generatedLink}</span>
                 <p className="font-mono text-xs select-all text-gray-300 break-all bg-black/80 p-3 rounded-lg border border-gray-900">
-                  http://tiqets.ftstravels.net/?GM/ticketId=<span className="text-green-400 font-bold">{bookingId}</span>
+                  {resolvedGuide ? window.location.origin + guideQuery(resolvedGuide, bookingId.trim()) : (guideLang === LanguageCode.AR ? 'انسخ الرابط بعد التأكد من رقم الحجز' : 'Copy the link after the booking number is checked')}
                 </p>
+                {linkNote ? <p className="text-xs text-red-300">{linkNote}</p> : null}
               </div>
             </div>
 

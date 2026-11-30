@@ -1,4 +1,5 @@
 const { cell, token, bookingsTableId, tableRows } = require("./baserow");
+const { guideForBooking, decideAccess } = require("./guide-match");
 
 function cairoTripDate(value) {
   const raw = String(value || "").trim();
@@ -52,31 +53,20 @@ exports.handler = async (event) => {
 
     const fields = records[0];
     const statusRaw = cell(fields["Booking Status"]);
-    const status = statusRaw.toLowerCase().trim();
-    const validStatuses = ["active", "confirmed", "paid"];
-    if (!validStatuses.includes(status)) {
-      return {
-        statusCode: 200,
-        body: JSON.stringify({ success: false, error: "expired", status: statusRaw, message: "Ticket is not active" })
-      };
-    }
-
-    const getCairoDate = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
     const tripDateRaw = cell(fields["Date Trip"]);
     const tripDate = tripDateRaw ? cairoTripDate(tripDateRaw) : "";
-    if (tripDate) {
-      const todayCairo = getCairoDate();
-      if (tripDate !== todayCairo) {
-        console.log(`Date Mismatch: Trip(${tripDate}) vs Cairo(${todayCairo})`);
-        return {
-          statusCode: 200,
-          body: JSON.stringify({
-            success: false,
-            error: "wrong_date",
-            message: `Your trip is scheduled for ${tripDate}. Today is ${todayCairo}.`
-          })
-        };
-      }
+    const todayCairo = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+    const decided = decideAccess({
+      status: statusRaw,
+      expected: guideForBooking(fields, cell),
+      purpose: body.purpose,
+      requested: guide,
+      tripDate: tripDate,
+      today: todayCairo
+    });
+    if (!decided.success) {
+      if (decided.error === "wrong_date") console.log(`Date Mismatch: Trip(${tripDate}) vs Cairo(${todayCairo})`);
+      return { statusCode: 200, body: JSON.stringify(decided) };
     }
 
     const guideMap = {
@@ -108,7 +98,7 @@ exports.handler = async (event) => {
           language: languageCode,
           tourType: tourType,
           status: statusRaw,
-          guide: guide
+          guide: decided.guide
         }
       })
     };
