@@ -1,50 +1,46 @@
-const CACHE_NAME = 'egypt-guide-v2';
-const URLS_TO_CACHE = [
-  '/',
-  '/index.html',
-  '/manifest.json'
-];
+const CACHE_NAME = 'egypt-guide-v3';
+
+function bookingLink(url) {
+  return url.searchParams.has('PY/ticketId') || url.searchParams.has('GM/ticketId') || url.searchParams.has('ticketId');
+}
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(URLS_TO_CACHE))
-  );
+  event.waitUntil(Promise.resolve());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((cacheNames) => Promise.all(
-      cacheNames.map((cache) => {
-        if (cache !== CACHE_NAME) return caches.delete(cache);
-      })
-    ))
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.map((name) => {
+      if (name.startsWith('egypt-guide-') && name !== CACHE_NAME) return caches.delete(name);
+    }));
+    await self.clients.claim();
+    const windows = await self.clients.matchAll({ type: 'window' });
+    await Promise.all(windows.map((client) => {
+      const current = new URL(client.url);
+      if (current.searchParams.has('PY/ticketId') && !current.pathname.startsWith('/pyramids/')) {
+        return client.navigate(client.url);
+      }
+    }));
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  if (url.origin !== self.location.origin) return;
   if (event.request.method !== 'GET') return;
 
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match('/index.html'))
-    );
+  if (bookingLink(url)) {
+    event.respondWith(fetch(event.request.url, { redirect: 'manual', cache: 'no-store' }));
     return;
   }
 
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache)).catch(() => {});
-        }
-        return networkResponse;
-      }).catch(() => cachedResponse);
-      return cachedResponse || fetchPromise;
-    })
-  );
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request.url, { redirect: 'manual', cache: 'no-store' })
+        .catch(() => caches.match('/index.html'))
+    );
+    return;
+  }
 });

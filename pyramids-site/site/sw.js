@@ -5,6 +5,19 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  if (e.request.mode === 'navigate') {
+    e.respondWith((async () => {
+      try {
+        const response = await fetch(e.request.url, { redirect: 'manual', cache: 'no-store' });
+        if (response && (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400) || response.ok)) return response;
+      } catch (err) { /* offline */ }
+      const saved = await caches.open(CACHE);
+      const page = await saved.match(self.registration.scope, { ignoreSearch: true }) || await saved.match(self.registration.scope + 'index.html');
+      if (page) return page;
+      return fetch(e.request);
+    })());
+    return;
+  }
   e.respondWith(
     caches.open(CACHE).then(async (c) => {
       const hit = await c.match(e.request, { ignoreSearch: true, ignoreVary: true });
