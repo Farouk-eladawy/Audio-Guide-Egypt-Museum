@@ -470,7 +470,7 @@ const App: React.FC = () => {
   }
 
   if (authStatus === 'valid' && ticket?.guide === 'PY') {
-    const pyramidsUrl = ticket.guideUrl || 'https://fts-giza.ahmed-elkhatib.workers.dev/library/';
+    const pyramidsUrl = ticket.guideUrl || '/pyramids/library/';
     window.location.replace(pyramidsUrl);
     return (
       <div className="min-h-screen bg-egypt-dark flex items-center justify-center p-6" dir={isRTL ? 'rtl' : 'ltr'}>

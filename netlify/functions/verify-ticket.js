@@ -12,8 +12,9 @@ function cairoTripDate(value) {
 exports.cairoTripDate = cairoTripDate;
 
 function pyramidsGuideUrl() {
-  const fallback = "https://fts-giza.ahmed-elkhatib.workers.dev/library/";
+  const fallback = "/pyramids/library/";
   const raw = String(process.env.PYRAMIDS_GUIDE_URL || fallback).trim();
+  if (raw.startsWith("/")) return raw;
   try {
     const url = new URL(raw);
     if (url.protocol !== "https:") return fallback;

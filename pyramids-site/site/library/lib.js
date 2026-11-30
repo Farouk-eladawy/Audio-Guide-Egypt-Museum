@@ -182,7 +182,7 @@ var LG=['en','de','fr','es','it','ru'];window.__D=function(){return D};window.__
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;return Promise.all(LG.map(l=>fetch('i18n/'+l+'.json').then(r=>r.ok?r.json():{}).catch(()=>({}))).concat([fetch('i18n/audio.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]))}).then(a=>{LG.forEach((l,k)=>I18[l]=a[k]);AUD=a[LG.length];route()});window.addEventListener('hashchange',route);
 })();
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/pyramids/sw.js',{scope:'/pyramids/'}).catch(()=>{});
 /* GLOBAL PLAYER (restores old-app player: prev/next, +-15s, speed, seek, remaining) */
 (function(){
 const A=new Audio();A.preload='metadata';let list=[],cur=-1,bar=null,tour=null;

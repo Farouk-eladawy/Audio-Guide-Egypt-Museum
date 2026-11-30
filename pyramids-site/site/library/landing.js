@@ -1326,7 +1326,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     /* TIPS + OFFLINE */
     let TIPS = null, OFFM = null, offBusy = false;
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", {scope:"/"}).catch(() => {});
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/pyramids/sw.js", {scope:"/pyramids/"}).catch(() => {});
     document.addEventListener("click", async (e) => {
         const b = e.target.closest && e.target.closest("[data-tipplay]");
         if (!b) return;
@@ -1380,7 +1380,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const mb = Math.round(offTotal()/1048576);
         if (!window.confirm(bi("Download about","هل تريد تنزيل حوالي") + " " + mb + " MB?")) return;
         try { const e = await navigator.storage.estimate(); if (e.quota && e.quota - e.usage < offTotal()) { $("offMsg").textContent = bi("Not enough free storage on this device.","لا توجد مساحة كافية على هذا الجهاز."); return; } } catch {}
-        try { await navigator.serviceWorker.register("/sw.js", {scope:"/"}); await navigator.serviceWorker.ready; } catch {}
+        try { await navigator.serviceWorker.register("/pyramids/sw.js", {scope:"/pyramids/"}); await navigator.serviceWorker.ready; } catch {}
         offBusy = true; $("offBtn").disabled = true; $("offBar").style.display = "block";
         const files = offList(), c = await caches.open("fts-giza-offline-v1"); let done = 0, failed = 0, i = 0;
         const worker = async () => { while (i < files.length) { const f = files[i++]; try { const r = await fetch(f.u, {cache:"reload"}); if (!r.ok) throw 0; await c.put(f.u, r); } catch { failed++; } done++; $("offFill").style.width = Math.round(done/files.length*100) + "%"; $("offMsg").textContent = bi("Downloading","جارٍ التنزيل") + " " + done + " " + bi("of","من") + " " + files.length + "…"; } };
