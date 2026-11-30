@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {
+function startPyramidsGuide() {
     "use strict";
     /*
     ==================================================
@@ -1423,4 +1423,6 @@ document.addEventListener("DOMContentLoaded", () => {
     initializeMap();
     importVerifiedStations();
     if (window.lucide) lucide.createIcons();
-});
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startPyramidsGuide);
+else startPyramidsGuide();
