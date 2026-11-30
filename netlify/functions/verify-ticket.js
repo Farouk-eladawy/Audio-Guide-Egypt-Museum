@@ -11,6 +11,18 @@ function cairoTripDate(value) {
 
 exports.cairoTripDate = cairoTripDate;
 
+function pyramidsGuideUrl() {
+  const fallback = "https://fts-giza.ahmed-elkhatib.workers.dev/library/";
+  const raw = String(process.env.PYRAMIDS_GUIDE_URL || fallback).trim();
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:") return fallback;
+    return url.toString();
+  } catch (error) {
+    return fallback;
+  }
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
     return { statusCode: 405, body: "Method Not Allowed" };
@@ -98,7 +110,8 @@ exports.handler = async (event) => {
           language: languageCode,
           tourType: tourType,
           status: statusRaw,
-          guide: decided.guide
+          guide: decided.guide,
+          guideUrl: decided.guide === "PY" ? pyramidsGuideUrl() : ""
         }
       })
     };

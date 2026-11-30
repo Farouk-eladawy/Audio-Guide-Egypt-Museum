@@ -77,7 +77,7 @@ const App: React.FC = () => {
         try {
             const response = await verifyTicket(ticketId, guide);
             if (response.success && response.ticket) {
-                const opened: GuideCode = response.ticket.guide === 'PY' || guide === 'PY' ? 'PY' : 'GM';
+                const opened: GuideCode = response.ticket.guide === 'PY' ? 'PY' : 'GM';
                 response.ticket.guide = opened;
                 setTicket(response.ticket);
                 if (response.ticket.language && Object.values(LanguageCode).includes(response.ticket.language as LanguageCode)) {
@@ -470,15 +470,20 @@ const App: React.FC = () => {
   }
 
   if (authStatus === 'valid' && ticket?.guide === 'PY') {
+    const pyramidsUrl = ticket.guideUrl || 'https://fts-giza.ahmed-elkhatib.workers.dev/library/';
+    window.location.replace(pyramidsUrl);
     return (
       <div className="min-h-screen bg-egypt-dark flex items-center justify-center p-6" dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="relative z-10 max-w-lg p-8 bg-black/70 backdrop-blur-xl rounded-2xl border border-gold-500/30 text-center">
           <p className="text-gold-400 font-bold text-lg mb-3">{isRTL ? 'دليل الأهرامات' : 'Pyramids guide'}</p>
           <p className="text-white/90 leading-relaxed">
             {isRTL
-              ? 'رقم الحجز مقبول. صفحات الأهرامات لسه في مكانها، وهذا الرابط هو باب الدخول في يوم الرحلة.'
-              : 'This booking is accepted. The pyramids pages stay in their own place. This link is the entrance on the trip day.'}
+              ? 'الحجز مقبول. جارٍ فتح الدليل.'
+              : 'The booking is accepted. Opening the guide.'}
           </p>
+          <a className="mt-4 inline-block text-gold-400 underline" href={pyramidsUrl}>
+            {isRTL ? 'افتح الدليل' : 'Open the guide'}
+          </a>
         </div>
       </div>
     );
