@@ -43,6 +43,30 @@
     });
   }
 
+  var guideLanguages = { ar: 1, en: 1, de: 1, fr: 1, es: 1, it: 1, ru: 1 };
+
+  function bookingLanguage(code) {
+    code = String(code || "").toLowerCase();
+    return guideLanguages[code] ? code : "en";
+  }
+
+  function languageAlreadyChosen(ticketId) {
+    try { return localStorage.getItem("fts-lang-for") === ticketId; }
+    catch (error) { return false; }
+  }
+
+  function applyBookingLanguage(code, ticketId) {
+    if (!ticketId || languageAlreadyChosen(ticketId)) return;
+    var lang = bookingLanguage(code);
+    try {
+      localStorage.setItem("fts-language", JSON.stringify(lang));
+      localStorage.setItem("fts-textlang", lang);
+      localStorage.setItem("fts-lang-for", ticketId);
+    } catch (error) {}
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }
+
   function openGuide() {
     whenReady(function () {
       document.documentElement.classList.add("fts-open");
@@ -76,6 +100,7 @@
         ticketId: data.ticket.ticketId || ticketId,
         dateTrip: data.ticket.dateTrip || ""
       }));
+      applyBookingLanguage(data.ticket.language, data.ticket.ticketId || ticketId);
     } catch (error) {}
     openGuide();
   }).catch(function () {

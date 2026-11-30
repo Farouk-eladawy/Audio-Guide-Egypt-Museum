@@ -83,16 +83,17 @@ exports.handler = async (event) => {
     }
 
     const guideMap = {
-      arab: "ar", arabic: "ar",
-      english: "en", uk: "en", us: "en",
-      french: "fr", france: "fr",
-      spanish: "es", spain: "es",
-      german: "de", germany: "de",
-      italian: "it", italy: "it",
-      chinese: "zh", china: "zh",
-      japanese: "ja", japan: "ja"
+      ar: "ar", arab: "ar", arabic: "ar",
+      en: "en", english: "en", uk: "en", us: "en",
+      fr: "fr", french: "fr", france: "fr", francais: "fr",
+      es: "es", spanish: "es", spain: "es", espanol: "es",
+      de: "de", german: "de", germany: "de", deutsch: "de",
+      it: "it", italian: "it", italy: "it", italiano: "it",
+      ru: "ru", russian: "ru",
+      zh: "zh", chinese: "zh", china: "zh",
+      ja: "ja", japanese: "ja", japan: "ja"
     };
-    const guideRaw = (cell(fields["Guide"]) || "English").toLowerCase().trim();
+    const guideRaw = cell(fields["Guide"]).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
     const languageCode = guideMap[guideRaw] || "en";
 
     let tourType = cell(fields["Tour Type"]) || "Both";
@@ -112,7 +113,7 @@ exports.handler = async (event) => {
           tourType: tourType,
           status: statusRaw,
           guide: decided.guide,
-          guideUrl: decided.guide === "PY" ? pyramidsGuideUrl().replace(/\/?$/, "/") + "?PY/ticketId=" + encodeURIComponent(cell(fields["Booking Nr."])) + "&r=4" : ""
+          guideUrl: decided.guide === "PY" ? pyramidsGuideUrl().replace(/\/?$/, "/") + "?PY/ticketId=" + encodeURIComponent(cell(fields["Booking Nr."])) + "&r=10" : ""
         }
       })
     };
