@@ -1364,7 +1364,7 @@ function startPyramidsGuide() {
         $("tipsAll").textContent = bi("Visitor tips","نصائح الزائر");
         $("tipsList").innerHTML = rows.map((t,i) => `<details style="border-top:${i?1:0}px solid #e6dfd0;padding:8px 0"><summary style="font-weight:600;cursor:pointer">${escapeHtml(t.title)}</summary><p class="sheet-text" style="margin-top:6px">${escapeHtml(t.text)}</p>${t.au ? `<p style="margin-top:6px;font-size:13px">${escapeHtml(LB.a)}</p><button class="btn btn-light" data-tipplay="${t.au}" data-tiptitle="${escapeHtml(t.title)}" style="margin-top:4px">${escapeHtml(LB.p)}</button>` : ""}</details>`).join("");
     };
-    const offList = () => { const l = state.language, re = new RegExp("\\."+l+"\\.mp3$"); return OFFM.files.filter(f => !/\.mp3$/.test(f.u) || re.test(f.u)); };
+    const offList = () => { const l = state.language, re = new RegExp("\\."+l+"\\.mp3$"); const files = OFFM.files.filter(f => !/\.mp3$/.test(f.u) || re.test(f.u)); ["/pyramids/sw.js","/pyramids/library/gate.js"].forEach(function (u) { if (!files.some(function (f) { return f.u === u; })) files.push({u:u,s:0}); }); return files; };
     const offTotal = () => offList().reduce((a,f) => a + f.s, 0);
     window.__renderOff = async function(){
         $("offH").textContent = bi("Offline use","الاستخدام دون إنترنت");
