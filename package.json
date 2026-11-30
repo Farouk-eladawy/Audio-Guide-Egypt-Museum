@@ -1,7 +1,7 @@
 {
   "name": "egypt-audio-guide",
   "version": "1.0.0",
-  "description": "Audio Guide for Egyptian Museum",
+  "description": "Egypt Audio Guide",
   "main": "index.tsx",
   "scripts": {
     "dev": "vite",

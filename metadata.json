@@ -1,6 +1,6 @@
 {
-  "name": "GEM Audio Guide",
-  "description": "Interactive multi-language audio guide for the Grand Egyptian Museum with ticket authentication.",
+  "name": "Egypt Audio Guide",
+  "description": "Egypt Audio Guide",
   "requestFramePermissions": [
     "camera",
     "microphone"

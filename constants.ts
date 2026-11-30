@@ -3,8 +3,8 @@ import { TranslationMap, AudioSection } from './types';
 
 export const TRANSLATIONS: TranslationMap = {
   ar: {
-    welcomeTitle: "الدليل الصوتي للمتحف المصري الكبير",
-    welcomeSubtitle: "رحلة عبر التاريخ بصوت الحاضر",
+    welcomeTitle: "Egypt Audio Guide",
+    welcomeSubtitle: "Egypt Audio Guide",
     loginPrompt: "رقم التذكرة",
     ticketPlaceholder: "TKT-XXXXX",
     submitButton: "تأكيد الدخول",
@@ -48,8 +48,8 @@ export const TRANSLATIONS: TranslationMap = {
     close: "إغلاق"
   },
   en: {
-    welcomeTitle: "Grand Egyptian Museum Audio Guide",
-    welcomeSubtitle: "A Journey Through History",
+    welcomeTitle: "Egypt Audio Guide",
+    welcomeSubtitle: "Egypt Audio Guide",
     loginPrompt: "Ticket ID",
     ticketPlaceholder: "TKT-XXXXX",
     submitButton: "Confirm Login",
@@ -93,8 +93,8 @@ export const TRANSLATIONS: TranslationMap = {
     close: "Close"
   },
   fr: {
-    welcomeTitle: "Guide Audio du Grand Musée Égyptien",
-    welcomeSubtitle: "Un voyage à travers l'histoire",
+    welcomeTitle: "Egypt Audio Guide",
+    welcomeSubtitle: "Egypt Audio Guide",
     loginPrompt: "Numéro de ticket",
     ticketPlaceholder: "TKT-XXXXX",
     submitButton: "Confirmer",
@@ -138,8 +138,8 @@ export const TRANSLATIONS: TranslationMap = {
     close: "Fermer"
   },
   es: {
-    welcomeTitle: "Audioguía del Gran Museo Egipcio",
-    welcomeSubtitle: "Un viaje a través de la historia",
+    welcomeTitle: "Egypt Audio Guide",
+    welcomeSubtitle: "Egypt Audio Guide",
     loginPrompt: "ID del Boleto",
     ticketPlaceholder: "TKT-XXXXX",
     submitButton: "Confirmar",
@@ -183,8 +183,8 @@ export const TRANSLATIONS: TranslationMap = {
     close: "Cerrar"
   },
   de: {
-    welcomeTitle: "Audioguide Großes Ägyptisches Museum",
-    welcomeSubtitle: "Eine Reise durch die Geschichte",
+    welcomeTitle: "Egypt Audio Guide",
+    welcomeSubtitle: "Egypt Audio Guide",
     loginPrompt: "Ticket-ID",
     ticketPlaceholder: "TKT-XXXXX",
     submitButton: "Bestätigen",
@@ -228,8 +228,8 @@ export const TRANSLATIONS: TranslationMap = {
     close: "Schließen"
   },
   it: {
-    welcomeTitle: "Audioguida del Grande Museo Egizio",
-    welcomeSubtitle: "Un viaggio attraverso la storia",
+    welcomeTitle: "Egypt Audio Guide",
+    welcomeSubtitle: "Egypt Audio Guide",
     loginPrompt: "ID Biglietto",
     ticketPlaceholder: "TKT-XXXXX",
     submitButton: "Conferma",
@@ -273,8 +273,8 @@ export const TRANSLATIONS: TranslationMap = {
     close: "Chiudi"
   },
   zh: {
-    welcomeTitle: "大埃及博物馆语音导览",
-    welcomeSubtitle: "穿越历史的旅程",
+    welcomeTitle: "Egypt Audio Guide",
+    welcomeSubtitle: "Egypt Audio Guide",
     loginPrompt: "票务 ID",
     ticketPlaceholder: "TKT-XXXXX",
     submitButton: "确认登录",
@@ -318,8 +318,8 @@ export const TRANSLATIONS: TranslationMap = {
     close: "关闭"
   },
   ja: {
-    welcomeTitle: "大エジプト博物館音声ガイド",
-    welcomeSubtitle: "歴史を巡る旅",
+    welcomeTitle: "Egypt Audio Guide",
+    welcomeSubtitle: "Egypt Audio Guide",
     loginPrompt: "チケットID",
     ticketPlaceholder: "TKT-XXXXX",
     submitButton: "ログイン確認",
