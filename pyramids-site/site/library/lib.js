@@ -305,12 +305,12 @@ window.__mapSync=sync;
 function stop(){if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}bLoc.classList.remove('on')}
 bLoc.onclick=function(){if(!navigator.geolocation){info.textContent=T.err;return}
  if(watch!==null){stop();if(user&&map){map.removeLayer(user);user=null}info.textContent='';return}
- if(mode==='closed'){mode='open';apply()}ensureMap();info.textContent='…';bLoc.classList.add('on');var first=true;
- watch=navigator.geolocation.watchPosition(function(p){var c=[p.coords.latitude,p.coords.longitude];if(!map)return;
+ if(mode==='closed'){mode='open';apply()}ensureMap();info.textContent='…';bLoc.classList.add('on');var best=Infinity;
+ watch=navigator.geolocation.watchPosition(function(p){var c=[p.coords.latitude,p.coords.longitude],accuracy=Number(p.coords.accuracy);if(!map||!isFinite(c[0])||!isFinite(c[1])||Math.abs(c[0])>90||Math.abs(c[1])>180||!isFinite(accuracy))return;
   if(user)map.removeLayer(user);
-  user=L.layerGroup([L.circle(c,{radius:p.coords.accuracy,color:'#4285F4',weight:1,fillOpacity:.12}),L.circleMarker(c,{radius:7,color:'#fff',weight:3,fillColor:'#4285F4',fillOpacity:1})]).addTo(map);
-  info.textContent='±'+Math.round(p.coords.accuracy)+' m';if(first){map.setView(c,Math.max(map.getZoom(),16));first=false}},
-  function(){stop();info.textContent=T.err},{enableHighAccuracy:true,timeout:20000,maximumAge:5000})};
+  user=L.layerGroup([L.circle(c,{radius:accuracy,color:'#4285F4',weight:1,fillOpacity:.12}),L.circleMarker(c,{radius:7,color:'#fff',weight:3,fillColor:'#4285F4',fillOpacity:1})]).addTo(map);
+  info.textContent='±'+Math.round(accuracy)+' m';if(accuracy<best){best=accuracy;map.invalidateSize();map.setView(c,Math.max(map.getZoom(),16))}},
+  function(){stop();info.textContent=T.err},{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
 bTog.onclick=function(){mode=mode==='closed'?'open':'closed';apply()};
 bBig.onclick=function(){mode=mode==='big'?'open':'big';apply()};
 setTop();window.addEventListener('resize',setTop);window.addEventListener('load',setTop);

@@ -820,24 +820,30 @@ function startPyramidsGuide() {
             mapStatus(filter, 0);
         }
     }
+    let locationWatch = null;
     $("myLocation").onclick = () => {
         if (!navigator.geolocation || !map) {
             notify(bi("Location is unavailable.",
                       "تحديد الموقع غير متاح."));
             return;
         }
-        navigator.geolocation.getCurrentPosition(position => {
+        if (locationWatch !== null) {
+            navigator.geolocation.clearWatch(locationWatch);
+        }
+        let bestAccuracy = Infinity;
+        locationWatch = navigator.geolocation.watchPosition(position => {
             const coordinates = [
                 position.coords.latitude,
                 position.coords.longitude
             ];
-            if (locationLayer) {
-                map.removeLayer(locationLayer);
-            }
+            const accuracy = Number(position.coords.accuracy);
+            if (!validCoordinates(coordinates) || !Number.isFinite(accuracy)) return;
+            if (locationLayer) map.removeLayer(locationLayer);
             locationLayer = L.layerGroup([
                 L.circle(coordinates,{
-                    radius: position.coords.accuracy,
+                    radius: accuracy,
                     color:"#4285F4",
+                    weight:1,
                     fillOpacity:.12
                 }),
                 L.circleMarker(coordinates,{
@@ -849,16 +855,22 @@ function startPyramidsGuide() {
                 })
             ]).addTo(map);
             lastUser = coordinates;
-            map.setView(coordinates,17);
+            if (accuracy < bestAccuracy) {
+                bestAccuracy = accuracy;
+                map.invalidateSize();
+                map.setView(coordinates, Math.max(map.getZoom(), 17));
+            }
         }, () => {
+            if (locationWatch !== null) navigator.geolocation.clearWatch(locationWatch);
+            locationWatch = null;
             notify(bi(
                 "Please check your location permissions.",
                 "يرجى مراجعة إذن الوصول للموقع."
             ));
         },{
             enableHighAccuracy:true,
-            timeout:12000,
-            maximumAge:30000
+            timeout:20000,
+            maximumAge:0
         });
     };
     if ($("nearestWC")) $("nearestWC").onclick = () => showService("restrooms");

@@ -11,6 +11,11 @@
     "PY/ticketId" = ":ticket"
 
 [[headers]]
+  for = "/*"
+  [headers.values]
+    Permissions-Policy = "camera=(), microphone=*, geolocation=(self)"
+
+[[headers]]
   for = "/"
   [headers.values]
     Cache-Control = "no-cache, no-store, must-revalidate"
